@@ -1,3 +1,4 @@
+import { checkHosted } from "./hosted-smoke";
 import { chromium } from "playwright";
 import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,6 +15,7 @@ try {
     { cwd },
   );
   assert.equal(install.exitCode, 0, install.stderr.toString());
+  await checkHosted(cwd);
   const file = join(cwd, "node_modules/proposal-review/examples/retries.md");
   const child = Bun.spawn(
     [join(cwd, "node_modules/.bin/proposal-review"), file, "--no-open"],

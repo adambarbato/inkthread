@@ -994,3 +994,33 @@ a {
 .document-content [data-md-block] {
   scroll-margin-top: calc(var(--header) + 22px);
 }
+.account {
+  position: relative;
+}
+.account summary {
+  cursor: pointer;
+  list-style: none;
+}
+.account summary::-webkit-details-marker {
+  display: none;
+}
+.account > div {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 11px);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  min-width: 145px;
+  box-shadow: 0 8px 22px #17233e15;
+}
+.account strong {
+  display: block;
+  padding: 5px 9px;
+  font-size: 12px;
+}
+.account .button {
+  justify-content: flex-start;
+  width: 100%;
+}

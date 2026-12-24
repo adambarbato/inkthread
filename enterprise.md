@@ -12,6 +12,21 @@ Open the [interactive diagrams](auth.html) locally in a browser. The domains bel
 
 **For each comment.** Bun checks the requested action and sends the reviewed commit, path, target and body to GHES using the reviewer's user token. [GitHub attributes the action to that person](https://docs.github.com/en/enterprise-server@3.19/apps/creating-github-apps/authenticating-with-a-github-app/authenticating-with-a-github-app-on-behalf-of-a-user) and may display an app badge. The app and user must both have access. A forwarded URL grants no additional rights. On 401 clear the session and offer sign-in. On denied access preserve unsent text without retrying as a bot.
 
+## Run the service
+
+Provision a single Bun process behind a trusted HTTPS reverse proxy. Preserve the browser's Host header, including any nonstandard port. Route the whole origin to this service including `/auth`, `/api` and `/assets`. Configure these environment variables on the server and supply the app secret through your secret manager.
+
+```sh
+export REVIEW_ORIGIN=https://review.example.corp
+export GITHUB_ORIGIN=https://git.example.corp
+export GITHUB_CLIENT_ID=replace-with-app-client-id
+# Inject GITHUB_CLIENT_SECRET at runtime.
+export HOST=127.0.0.1 PORT=3000
+bunx proposal-review serve
+```
+
+For GitHub.com use `https://github.com` as GITHUB_ORIGIN. For an isolated network, mirror the pinned npm package and runtime dependencies into the internal registry and install before starting. Origins omit trailing slashes. A single instance stores sessions in memory, so restarts require sign-in. Keep the proxy from logging callback query strings and cookies. The local authoring process requires none of these variables.
+
 ## Day one
 
 1. Obtain the approved HTTPS origin and a synthetic test PR. Configure the origin explicitly in user or administrator settings outside the checkout. Treat the PR URL as input to validate against that setting. Reject lookalike hosts, unexpected ports, credentials in URLs and cross-origin redirects. Never infer a trusted host from proposal content.

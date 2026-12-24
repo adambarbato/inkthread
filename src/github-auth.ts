@@ -201,9 +201,25 @@ export function buildLoginUrl(req: Request, config: NormalizedConfig, fallbackPa
     }
   }
   if (returnTo === "/" && fallbackParams?.owner && fallbackParams?.repo && fallbackParams?.pr) {
-    const base = `/${encodeURIComponent(fallbackParams.owner)}/${encodeURIComponent(fallbackParams.repo)}/pull/${encodeURIComponent(fallbackParams.pr)}`;
-    const qs = fallbackParams.file ? `?file=${encodeURIComponent(fallbackParams.file)}` : "";
-    returnTo = validateReturnTo(`${base}${qs}`);
+    const owner = fallbackParams.owner.trim();
+    const repo = fallbackParams.repo.trim();
+    const pr = fallbackParams.pr.trim();
+    if (
+      /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(owner) &&
+      /^[A-Za-z0-9._-]{1,100}$/.test(repo) &&
+      /^[1-9][0-9]{0,9}$/.test(pr)
+    ) {
+      const base = `/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pull/${pr}`;
+      let qs = "";
+      if (fallbackParams.file && !/[\x00-\x1f\x7f\\]/.test(fallbackParams.file)) {
+        const encodedFile = fallbackParams.file
+          .split("/")
+          .map((seg) => encodeURIComponent(seg))
+          .join("/");
+        qs = `?file=${encodedFile}`;
+      }
+      returnTo = validateReturnTo(`${base}${qs}`);
+    }
   }
   return `/auth/login?returnTo=${encodeURIComponent(returnTo)}`;
 }

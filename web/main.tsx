@@ -22,6 +22,7 @@ import {
   FileText,
   GitPullRequest,
   Link2,
+  LogOut,
   List,
   MessageSquare,
   MessageSquarePlus,
@@ -150,7 +151,17 @@ function App() {
   const [buffer, setBuffer] = useState<Buffer>();
   const [editing, setEditing] = useState(false);
   const [editTarget, setEditTarget] = useState<{ line: number }>();
-  const [draft, setDraft] = useState<Draft>();
+  const [draft, setDraft] = useState<Draft | undefined>(() => {
+    if (!route) return undefined;
+    try {
+      const saved = sessionStorage.getItem(
+        `proposal-draft:${location.pathname}`,
+      );
+      return saved ? JSON.parse(saved) : undefined;
+    } catch {
+      return undefined;
+    }
+  });
   const [suggested, setSuggested] = useState<Scope>();
   const [retargeting, setRetargeting] = useState(false);
   const [mutation, setMutation] = useState("");
@@ -181,6 +192,9 @@ function App() {
   const pendingRequest = useRef(false);
   const content = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
+  const restoreHeading = useRef<{ label: string; top: number } | undefined>(
+    undefined,
+  );
   const reviewDialog = useRef<HTMLDialogElement>(null);
   const linkDialog = useRef<HTMLDialogElement>(null);
 
@@ -203,6 +217,18 @@ function App() {
         if (id !== generation.current) return;
         const old = current.current;
         if (old?.path === next.path && old.revision !== next.revision) {
+          const headings = Array.from(
+            content.current?.querySelectorAll("h1,h2,h3,h4") ?? [],
+          );
+          const heading = headings.findLast(
+            (item) => item.getBoundingClientRect().top <= 135,
+          );
+          if (heading?.textContent && window.scrollY > 40) {
+            restoreHeading.current = {
+              label: heading.textContent,
+              top: heading.getBoundingClientRect().top,
+            };
+          }
           setRevisionNotice(
             next.mode === "local"
               ? "Updated from disk"
@@ -306,6 +332,22 @@ function App() {
   }, [review?.path, Boolean(review)]);
 
   useEffect(() => {
+    const restoration = restoreHeading.current;
+    if (!restoration) return;
+    restoreHeading.current = undefined;
+    requestAnimationFrame(() => {
+      const replacement = Array.from(
+        content.current?.querySelectorAll("h1,h2,h3,h4") ?? [],
+      ).find((item) => item.textContent === restoration.label);
+      if (replacement)
+        window.scrollBy(
+          0,
+          replacement.getBoundingClientRect().top - restoration.top,
+        );
+    });
+  }, [review?.revision]);
+
+  useEffect(() => {
     if (!headings.length) return;
     const onScroll = () => {
       const heading =
@@ -319,6 +361,17 @@ function App() {
     return () => window.removeEventListener("scroll", onScroll);
   }, [headings]);
 
+  useEffect(() => {
+    if (route) {
+      try {
+        const key = `proposal-draft:${location.pathname}`;
+        if (draft?.body) sessionStorage.setItem(key, JSON.stringify(draft));
+        else sessionStorage.removeItem(key);
+      } catch {
+        // A browser can disable session storage.
+      }
+    }
+  }, [draft]);
   useEffect(() => {
     if (draft) composer.current?.focus();
   }, [Boolean(draft)]);
@@ -637,9 +690,31 @@ function App() {
             </button>
           )}
           {review?.mode === "github" && review.user && (
-            <span className="avatar header-user" title={review.user}>
-              {review.user.replace(/^@/, "").slice(0, 2).toUpperCase()}
-            </span>
+            <details className="account">
+              <summary
+                className="avatar header-user"
+                title={review.user}
+                aria-label={`Account for ${review.user}`}
+              >
+                {review.user.replace(/^@/, "").slice(0, 2).toUpperCase()}
+              </summary>
+              <div>
+                <strong>@{review.user.replace(/^@/, "")}</strong>
+                <button
+                  className="button subtle"
+                  onClick={async () => {
+                    try {
+                      await request("/api/logout", {});
+                      location.reload();
+                    } catch (error) {
+                      setToast(localError(error));
+                    }
+                  }}
+                >
+                  <LogOut size={15} /> Sign out
+                </button>
+              </div>
+            </details>
           )}
         </div>
       </header>
@@ -1064,8 +1139,21 @@ function App() {
                   />
                   {draft.revision !== review.revision && (
                     <div className="draft-warning" role="alert">
-                      The revision changed. Copy your draft, then select its
-                      target again.
+                      {retargeting
+                        ? "Select the passage or figure to review."
+                        : "The revision changed. Choose a target in the current document before posting."}
+                      {!retargeting && (
+                        <button
+                          className="button"
+                          onClick={() => {
+                            setRetargeting(true);
+                            if (matchMedia("(max-width: 720px)").matches)
+                              setFeedbackOpen(false);
+                          }}
+                        >
+                          Choose a new target
+                        </button>
+                      )}
                     </div>
                   )}
                   {suggested && (
