@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "image": "retry.svg",
+  "steps": [
+    { "id": "timeout", "label": "Wait for 30 seconds without a heartbeat.", "rect": [0.02, 0.20, 0.27, 0.60] },
+    { "id": "lease", "label": "Invalidate the original lease before dispatch.", "rect": [0.36, 0.20, 0.28, 0.60] },
+    { "id": "retry", "label": "Dispatch once with the new lease.", "rect": [0.63, 0.20, 0.35, 0.60] }
+  ]
+}
