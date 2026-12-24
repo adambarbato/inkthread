@@ -170,7 +170,7 @@ export function validateReturnTo(raw: string | null | undefined): string {
   // Verify parsing against a dummy origin keeps the exact same origin
   try {
     const resolved = new URL(trimmed, "https://review.invalid");
-    if (resolved.origin !== "https://review.invalid") return "/";
+    if (resolved.pathname.startsWith("//") || resolved.origin !== "https://review.invalid") return "/";
     if (resolved.pathname.startsWith("/api/") || resolved.pathname === "/api") return "/";
     if (resolved.pathname.startsWith("/auth/") || resolved.pathname === "/auth") return "/";
     return `${resolved.pathname}${resolved.search}${resolved.hash}`;

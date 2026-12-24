@@ -112,6 +112,11 @@ try {
           "after 30 seconds",
         ),
       );
+      assert(
+        (await page.getByLabel("Feedback preview").inputValue()).includes(
+          "Line 5",
+        ),
+      );
       await page.keyboard.press("Escape");
       await page.getByRole("button", { name: "Edit", exact: true }).click();
       const editor = page.locator(".cm-content");
