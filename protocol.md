@@ -33,6 +33,16 @@ Other targets share the envelope. A section stores heading ancestry and heading 
 
 On refresh, try the unchanged snapshot and offsets first. Then check the server's current lines against the quote, followed by a unique contextual match in the section and then the document. Follow explicit rename records. When multiple candidates remain, the quote changed, or an asset digest differs, keep the old context in **Needs placement**. Offer manual reattachment locally. Never rewrite somebody else's comment or move a native GitHub thread. Keep GitHub's outdated flag even when a likely new location is found.
 
+## Relative files
+
+Use one resolver with two storage adapters. Carry the repository ID, snapshot, source path and inclusion chain with every rendered node.
+
+1. Resolve each relative path from the directory of the file that contains it. For example, the walkthrough's image is relative to its JSON file. Separate fragments before lookup, decode once, normalize dot segments and reject paths escaping the root, absolute URLs, encoded separators and ambiguous double encoding. External links require deliberate navigation and never auto-load.
+2. Locally, use the selected workspace root (default to the Git root or the opened file's directory outside Git). Reject symlink escapes and sensitive paths such as Git metadata. Watch the dependency graph. In PR mode read every dependency from the same head repository and SHA with the current user's permissions. Never silently substitute a default branch or local file.
+3. Render linked `.mmd` files like fenced Mermaid and validate walkthrough JSON as data. Expand Markdown only for the explicit `"include"` title. Allow at most five include levels and 50 distinct files, bound total expanded bytes and detect cycles on the active inclusion stack. On failure show the link and reason without hiding surrounding prose. Restrict supported media types and stream large videos within deployment limits.
+4. A quote inside included Markdown targets the included source path and lines. Keep the inclusion chain to distinguish repeated appearances. A figure targets its embed in the owning Markdown file and stores the resolved asset path and digest. If only the asset changed, offer a file comment on that changed asset with the embedding location quoted. Otherwise use the fallback table below. An asset-only PR can open an unchanged entry document by explicit review link.
+5. Test nested sibling references, spaces, duplicate filenames in different folders, repeated includes, cycles, escaping symlinks, missing assets and a push that changes only a referenced file. Verify that a session pinned to the old revision never mixes in the replacement.
+
 ## 2. Read a consistent PR snapshot
 
 Follow the [enterprise setup](enterprise.md). All REST paths below are relative to the configured enterprise API, under `repos/{owner}/{repo}`.
@@ -89,7 +99,7 @@ against the current file. Flag ambiguous targets. Preserve unrelated edits.
 
 ## 5. Guardrails and automated tests
 
-- Bind to loopback only. Use a one-time launch secret exchanged for a session, require exact Host and Origin checks and CSRF protection for mutations. Expose typed actions for the open document only. Validate resolved paths against the chosen root, including symlinks. Never expose a general file server or shell.
+- In local mode, bind to loopback only. Use a one-time launch secret exchanged for a session, require exact Host and Origin checks and CSRF protection for mutations. Expose typed actions for the open document and read-only access to its validated dependencies. Validate resolved paths against the chosen root, including symlinks. Never expose a general file server or shell.
 - Escape raw HTML. Render [SVG in an image context](https://developer.mozilla.org/en-US/docs/Web/SVG/Guides/SVG_as_an_image), never as a live document. Isolate [Mermaid](https://mermaid.js.org/config/usage.html) with strict settings, no author overrides, a restrictive sandbox and resource limits. Bundle renderer code. Block external loads with CSP, validate MIME types and bound bytes, decoded dimensions and render time. Reject traversal, scripts, external references and arbitrary widget properties. Keep blocked assets as descriptive placeholders.
 - Unit fixtures cover curly punctuation, emoji, CRLF, entities, links, repeated phrases, multi-block selection, changed asset bytes, zoom, renamed files and truncated patches. Assert both quote and line numbers.
 - Browser tests cover keyboard selection, overlapping threads, focus return, stale revisions, simultaneous agent edits, restart recovery and zero network egress offline. Use synthetic GHES responses for missing fields, nested pagination, 403, 422 and a timeout after a successful post. Run the real two-account exercise at each supported appliance upgrade.

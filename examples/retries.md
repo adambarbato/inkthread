@@ -20,6 +20,8 @@ A shorter timeout recovers stalled jobs sooner but repeats more work when a heal
 
 Start with the background export queue. Record the number of late results rejected and the time each job spends waiting for a retry.
 
+[Read the rollout checks](./sections/rollout.md "include")
+
 ## Rollback
 
 Disable new retries and allow current leases to finish. Keep lease validation enabled until the queue drains.
