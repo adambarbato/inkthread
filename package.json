@@ -1,6 +1,6 @@
 {
   "name": "proposal-review",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Review rich Markdown proposals locally or on GitHub Enterprise Server with Bun",
   "repository": {

@@ -4,7 +4,13 @@ Read a Markdown proposal, select a phrase or mark a figure, and turn the discuss
 
 ## Open a document
 
-Install [Bun](https://bun.sh), then run
+Install [Bun](https://bun.sh). To try the [interactive example](examples/retries.md) without a checkout, run this command. It creates a writable copy in your temporary directory and prints its path.
+
+```sh
+bunx proposal-review --demo
+```
+
+To review your own proposal, run
 
 ```sh
 bunx proposal-review ./docs/proposal.md

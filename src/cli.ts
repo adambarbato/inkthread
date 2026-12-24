@@ -1,4 +1,7 @@
-import { resolve } from "node:path";
+import { resolve, join } from "node:path";
+import { cpSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import pkg from "../package.json";
 import { localHandler } from "./local";
 import { githubHandler } from "./github";
 
@@ -13,15 +16,27 @@ function envOrigin(key: string) {
   return value;
 }
 export async function run(args: string[]) {
+  if (args.includes("--version")) {
+    console.log(pkg.version);
+    return;
+  }
   if (args.includes("--help") || args.length === 0) {
     console.log(
-      "Usage: proposal-review [open] FILE.md [--no-open]\n       proposal-review serve  (see enterprise.md for configuration)",
+      "Usage: proposal-review [open] FILE.md [--no-open]\n       proposal-review --demo [--no-open]\n       proposal-review serve  (see enterprise.md for configuration)",
     );
     return;
   }
   const hosted = args[0] === "serve";
   const secret = crypto.randomUUID();
-  const file = args.filter((x) => x !== "--no-open" && x !== "open")[0];
+  let file = args.filter((x) => x !== "--no-open" && x !== "open")[0];
+  if (file === "--demo") {
+    const folder = mkdtempSync(join(tmpdir(), "proposal-review-"));
+    cpSync(resolve(import.meta.dir, "../examples"), folder, {
+      recursive: true,
+    });
+    file = join(folder, "retries.md");
+    console.error("Demo copy:", file);
+  }
   const origin = hosted ? envOrigin("REVIEW_ORIGIN") : "";
   if (
     hosted &&

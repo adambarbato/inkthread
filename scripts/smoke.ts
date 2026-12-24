@@ -16,6 +16,40 @@ try {
   );
   assert.equal(install.exitCode, 0, install.stderr.toString());
   await checkHosted(cwd);
+  const bin = join(cwd, "node_modules/.bin/proposal-review");
+  assert.equal(
+    Bun.spawnSync([bin, "--version"], { cwd }).stdout.toString().trim(),
+    pkg.version,
+  );
+  const demo = Bun.spawn([bin, "--demo", "--no-open"], {
+    cwd,
+    env: {
+      ...process.env,
+      TMPDIR: cwd,
+      PROPOSAL_REVIEW_DB: join(cwd, "demo.db"),
+    },
+    stdout: "pipe",
+    stderr: "inherit",
+  });
+  try {
+    const href = new TextDecoder()
+      .decode((await demo.stdout.getReader().read()).value)
+      .trim();
+    const launch = await fetch(href, { redirect: "manual" });
+    assert.equal(launch.status, 303);
+    const cookie = launch.headers.get("set-cookie")!.split(";")[0];
+    const info = await fetch(new URL("/api/review", href), {
+      headers: { cookie },
+    });
+    assert.equal(info.status, 200);
+    assert.match(
+      ((await info.json()) as { source: string }).source,
+      /Retry stalled jobs/,
+    );
+  } finally {
+    demo.kill();
+    await demo.exited;
+  }
   const file = join(cwd, "node_modules/proposal-review/examples/retries.md");
   const child = Bun.spawn(
     [join(cwd, "node_modules/.bin/proposal-review"), file, "--no-open"],
