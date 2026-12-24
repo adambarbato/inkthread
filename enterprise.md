@@ -2,12 +2,21 @@
 
 **Required target** · One on-premises GitHub Enterprise Server installation. The appliance version, approved sign-in method, internal CA and browser policies are unknown. The first deliverable is a compatibility report from the actual installation. A GitHub.com demo cannot satisfy this gate.
 
+## Installation and user authorization
+
+Open the [interactive diagrams](auth.html) locally in a browser. The domains below are illustrative.
+
+**Once per deployment.** Serve the Vite build and Bun API at one internal origin, such as `https://review.example.corp`. [Register a GitHub App](https://docs.github.com/en/enterprise-server@3.19/apps/creating-github-apps/registering-a-github-app/registering-a-github-app) on the company appliance with callback `https://review.example.corp/auth/callback`. Store the client ID in server configuration and the client secret in the internal secret manager. Never bundle secrets into Vite. Install on selected repositories. For a pilot, disable active webhooks and refresh on demand. The browser delivers the callback, so the appliance needs no inbound webhook route to Bun.
+
+**Once per reviewer, then as needed.** Direct the browser to `/login/oauth/authorize` on GHES. The existing GHES login can satisfy authentication. GHES handles any required corporate sign-in and consent. The callback carries a temporary code and state. Validate state against the initiating browser session before Bun sends the code and client credentials to GHES at `/login/oauth/access_token`. Use the resulting user token to verify identity and open the requested PR. Keep pilot sessions in memory on a single instance, with reauthorization after restart or expiry. Never put tokens in review links.
+
+**For each comment.** Bun checks the requested action and sends the reviewed commit, path, target and body to GHES using the reviewer's user token. [GitHub attributes the action to that person](https://docs.github.com/en/enterprise-server@3.19/apps/creating-github-apps/authenticating-with-a-github-app/authenticating-with-a-github-app-on-behalf-of-a-user) and may display an app badge. The app and user must both have access. A forwarded URL grants no additional rights. On 401 clear the session and offer sign-in. On denied access preserve unsent text without retrying as a bot.
+
 ## Day one
 
 1. Obtain the approved HTTPS origin and a synthetic test PR. Configure the origin explicitly in user or administrator settings outside the checkout. Treat the PR URL as input to validate against that setting. Reject lookalike hosts, unexpected ports, credentials in URLs and cross-origin redirects. Never infer a trusted host from proposal content.
 2. Secure approval for one internal HTTPS origin and a private GitHub App installed only on pilot repositories. Request Contents read and Pull requests write. Verify the exact access needed for conversation fallback on the appliance. Keep a read-only path for reviewers who cannot post.
 3. From the internal Bun service, exercise the [GHES user authorization flow](https://docs.github.com/en/enterprise-server@3.19/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app). Verify the user via GET `/user`, read a private scratch PR, then compare the GraphQL viewer identity. Repeat with an account lacking access and confirm that no content or file names leak.
-
 4. Identify the installed release via [metadata](https://docs.github.com/en/enterprise-server@3.19/rest/meta/meta) or the enterprise version response header. Select matching documentation and record the tested Bun build, appliance release and REST API version separately. [REST versioning](https://docs.github.com/en/enterprise-server@3.21/rest/about-the-rest-api/api-versions) is independent of appliance releases. Use the instance default during discovery, then test and pin a supported header. Recheck on upgrade.
 5. Test real thread queries separately from the viewer query. Probe optional fields in small batches so one missing field cannot break the reader. Verify writes only through deliberate actions on the scratch PR. Do not create test comments on ordinary PRs during capability discovery.
 

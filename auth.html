@@ -1,0 +1,68 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposal Review · GHES sign-in</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 var(--font-sans,system-ui);color:var(--foreground,inherit)}
+section+section{margin-top:26px}h2{font-size:18px;letter-spacing:-.4px;margin:0 0 12px}h2 span{color:var(--muted-foreground,#768498);font-size:12px;margin-right:10px;font-family:monospace}
+.flow,.names,.seq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 18px}
+article{position:relative;padding:16px;background:var(--card,#f3f6f9);border:1px solid var(--border,#c7d0db);border-radius:var(--radius,10px);font-size:13px}
+article+article:before{content:'↔';position:absolute;left:-19px;top:45%;width:18px;text-align:center;font-size:16px}
+b{display:block;font-size:14px;margin-bottom:4px}small{display:block;font-size:12px;opacity:.78;margin-top:7px}
+article:nth-child(2),.names b:nth-child(2){color:var(--info-foreground,inherit);background:color-mix(in srgb,var(--chart-2,#199a91) 12%,transparent)}
+article:nth-child(2){color:inherit;border-color:var(--chart-2,#199a91)}
+.names b{padding:7px 0;margin:0;text-align:center;border-radius:6px;background:var(--secondary,#e8edf4);color:inherit!important}
+.seq{position:relative;grid-auto-rows:minmax(44px,auto);background:linear-gradient(var(--border,#ccd4dc),var(--border,#ccd4dc)) calc(16.6667% - 6px) 0/1px 100% no-repeat,linear-gradient(var(--border,#ccd4dc),var(--border,#ccd4dc)) center/1px 100% no-repeat,linear-gradient(var(--border,#ccd4dc),var(--border,#ccd4dc)) calc(83.3333% + 6px) 0/1px 100% no-repeat}
+.msg{grid-column:1/3;margin:0 calc((100% - 18px)/4);position:relative;text-align:center;font-size:12px;align-self:center;padding:3px 3px 5px;border-bottom:1.5px solid var(--chart-2,#198579)}
+.msg:after{content:"";position:absolute;bottom:-4px;right:0;border-left:7px solid var(--chart-2,#198579);border-top:4px solid transparent;border-bottom:4px solid transparent}
+.back:after{left:0;right:auto;transform:rotate(180deg)}.api{grid-column:2/4}.wide{grid-column:1/4;margin:0 calc(16.6667% - 6px)}
+.wide span{background:var(--background,white);padding:0 5px}
+p{margin:9px 0;font-size:13px}
+.choices{display:flex;gap:6px;flex-wrap:wrap}button{cursor:pointer;font:inherit;font-size:13px;background:transparent;color:inherit;border:1px solid var(--border,#bcc8d3);border-radius:20px;padding:6px 12px}button[aria-pressed=true]{background:var(--foreground,#24364a);color:var(--background,white)}
+#result{margin-top:12px;display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:center;text-align:center;font-size:13px}
+#result div{padding:12px 4px;border-bottom:3px solid var(--chart-2,#198579)}#result .off{border-color:var(--warning,#cb8430)}#result b{font-size:12px;opacity:.75}
+@media(max-width:540px){.flow{display:flex;flex-direction:column;gap:18px}article+article:before{left:48%;top:-21px;transform:rotate(90deg)}article{padding:10px 16px}small{margin-top:3px}.msg{font-size:11px}.names b{font-size:12px}#result{gap:4px;font-size:12px}h2{font-size:16px}}
+</style>
+<section>
+<h2><span>01</span>One deployment inside the company network</h2>
+<div class="flow">
+<article><b>Reviewer’s browser</b>Opens a link from the PR. Runs the Vite-built React reader.<small>Holds a session cookie</small></article>
+<article><b>Internal Bun service</b>Serves the reader over HTTPS and calls GHES for each reviewer.<small>Holds the app secret and user tokens</small></article>
+<article><b>GitHub Enterprise Server</b>Handles login, checks access and stores files and PR threads.<small>App installed on selected repos</small></article>
+</div>
+<p>Only sign-in takes the browser directly to GHES. The reader requests private files and posts comments through Bun.</p>
+</section>
+<section>
+<h2><span>02</span>First visit from a PR link</h2>
+<div class="names"><b>Browser</b><b>Bun service</b><b>GHES</b></div>
+<div class="seq">
+<div class="msg">Open proposal</div>
+<div class="msg back">Redirect to GHES</div>
+<div class="msg wide"><span>Sign in if needed and authorize the app</span></div>
+<div class="msg wide back"><span>Redirect to callback with code + state</span></div>
+<div class="msg">Deliver code + state</div>
+<div class="msg api">Verify state, exchange code</div>
+<div class="msg api back">User access token</div>
+<div class="msg api">Check identity and fetch PR</div>
+<div class="msg api back">Permitted content</div>
+<div class="msg back">Session cookie + reader</div>
+</div>
+<p>Later visits with a valid session skip the authorization steps. The shared link carries no credentials.</p>
+</section>
+<section>
+<h2><span>03</span>Who can post a comment?</h2>
+<div class="choices"><button aria-pressed="true">Normal review</button><button aria-pressed="false">No repo access</button><button aria-pressed="false">App read-only</button><button aria-pressed="false">Repo excluded</button></div>
+<div id="result" aria-live="polite"><div><b>Reviewer</b><span></span></div>∩<div><b>GitHub App</b><span></span></div>→<div><b>Reader</b><span></span></div></div>
+<p id="detail"></p>
+</section>
+<script>
+const cases=[
+['Can comment','Can comment','Can comment','GHES records the comment under the reviewer’s identity and can indicate which app submitted it.'],
+['No access','Can comment','No access','Forwarding a link grants no access to a private proposal.'],
+['Can comment','Read only','Read only','The proposal opens, but the reader cannot publish a comment.'],
+['Can comment','Not installed','No access','The reviewer can still use GHES directly. An administrator must add this repository to the installation for the reader to work.']
+];
+const buttons=[...document.querySelectorAll('button')];
+function show(i){buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));document.querySelectorAll('#result span').forEach((s,j)=>{s.textContent=cases[i][j];s.parentElement.classList.toggle('off',s.textContent!=='Can comment')});document.querySelector('#detail').textContent=cases[i][3]}
+buttons.forEach((b,i)=>b.onclick=()=>show(i));show(0)
+</script>

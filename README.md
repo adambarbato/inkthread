@@ -12,6 +12,8 @@ Start with the [example proposal](examples/retries.md). It doubles as the first 
 
 **Authors work locally.** A Bun executable opens the same reader on loopback with editing enabled. Authors can launch it from an agent or run `proposal open docs/retries.md`. Save private notes outside the checkout and copy feedback offline. Once a PR exists, paste its URL into the internal reader and choose **Copy review link**. No build or deployment per proposal.
 
+[View the deployment, sign-in and interactive permission diagrams](auth.html) in a browser.
+
 **One shared deployment.** IT runs a Bun/TypeScript service inside the network and registers a GHES GitHub App once. The service handles sign-in and reads private files on behalf of each reviewer. GitHub owns posted threads, replies and resolution. The browser extension is an optional shortcut for frequent reviewers. The link works without it. This repository contains the design and fixtures only.
 
 **GHES is a launch requirement.** The [enterprise deployment and compatibility plan](enterprise.md) gates every PR feature on the installed appliance. Bundle all dependencies for internal distribution. No runtime dependency on GitHub.com, public CDNs or hosted AI.
@@ -69,7 +71,7 @@ The reader renders the referenced files inline. An ordinary Markdown link to ano
 
 ## Implementation
 
-Use **Bun and TypeScript** throughout. Organize a Bun workspace into `apps/review` (internal HTTPS service behind the company proxy), `apps/local` (loopback launcher), `packages/document` and `packages/reader`. Both servers use [Bun.serve](https://bun.sh/docs/runtime/http/server). Use [bun:sqlite](https://bun.sh/docs/runtime/sqlite) for local notes, `bun test` for shared fixtures and `tsc --noEmit` for strict type checking. Ship React to browsers and load CodeMirror 6 only for local editing. Use unified with remark-parse and remark-gfm for [source positions](https://github.com/syntax-tree/unist).
+Use **Bun and TypeScript** throughout. Organize a Bun workspace into `apps/review` (internal HTTPS service behind the company proxy), `apps/local` (loopback launcher), `packages/document` and `packages/reader`. Both servers use [Bun.serve](https://bun.sh/docs/runtime/http/server). Use [bun:sqlite](https://bun.sh/docs/runtime/sqlite) for local notes, `bun test` for shared fixtures and `tsc --noEmit` for strict type checking. Build the React + TypeScript client with Vite. Use TanStack Router for typed review links and TanStack Query for server data if needed. Keep OAuth and session handling in Bun. Load CodeMirror 6 only for local editing. Parse GitHub Flavored Markdown (GFM) with unified, remark-parse and remark-gfm, preserving [source positions](https://github.com/syntax-tree/unist). Test tables, task lists, autolinks and strikethrough in both modes.
 
 | Boundary | Responsibility |
 | --- | --- |
