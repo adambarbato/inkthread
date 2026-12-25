@@ -169,8 +169,12 @@ try {
         "Check worker",
       );
       await page.getByRole("button", { name: "Save note" }).click();
-      await page.getByText("Check worker", { exact: true }).first().waitFor();
       await page.locator("#draft-feedback").waitFor({ state: "detached" });
+      await page
+        .locator(".thread-body")
+        .getByText("Check worker", { exact: true })
+        .first()
+        .waitFor();
 
       await page
         .locator("h1")
@@ -190,12 +194,15 @@ try {
         .click();
       await page.locator("#draft-feedback").fill("Check the lease boundary");
       await page.getByRole("button", { name: "Save note" }).click();
+      await page.locator("#draft-feedback").waitFor({ state: "detached" });
       await page
+        .locator(".thread-body")
         .getByText("Check the lease boundary", { exact: true })
         .first()
         .waitFor();
       await page.reload();
       await page
+        .locator(".thread-body")
         .getByText("Check the lease boundary", { exact: true })
         .first()
         .waitFor();
@@ -224,20 +231,23 @@ try {
         });
       await page.locator("#draft-feedback").fill("Clarify timeout");
       await page.getByRole("button", { name: "Save note" }).click();
+      await page.locator("#draft-feedback").waitFor({ state: "detached" });
       await page
+        .locator(".thread-body")
         .getByText("Clarify timeout", { exact: true })
         .first()
         .waitFor();
       await page.getByRole("button", { name: "Copy feedback" }).click();
+      const previewText = await page
+        .getByLabel("Feedback preview")
+        .inputValue();
       assert(
-        (await page.getByLabel("Feedback preview").inputValue()).includes(
-          "after 30 seconds",
-        ),
+        previewText.includes("after 30 seconds"),
+        `Expected "after 30 seconds" in feedback preview:\n${previewText}`,
       );
       assert(
-        (await page.getByLabel("Feedback preview").inputValue()).includes(
-          "Line 5",
-        ),
+        previewText.includes("Line 5"),
+        `Expected "Line 5" in feedback preview:\n${previewText}`,
       );
       await page.keyboard.press("Escape");
       await page.getByRole("button", { name: "Edit", exact: true }).click();
