@@ -51,6 +51,52 @@ try {
     await demo.exited;
   }
   const file = join(cwd, "node_modules/proposal-review/examples/retries.md");
+  const agent = Bun.spawn([bin, file, "--wait", "--json", "--no-open"], {
+    cwd,
+    env: { ...process.env, PROPOSAL_REVIEW_DB: join(cwd, "agent.db") },
+    stderr: "pipe",
+    stdout: "pipe",
+  });
+  try {
+    const url = new TextDecoder()
+      .decode((await agent.stderr.getReader().read()).value)
+      .trim();
+    const session = await fetch(url, { redirect: "manual" });
+    const cookie = session.headers.get("set-cookie")!.split(";")[0];
+    const headers = {
+      cookie,
+      origin: new URL(url).origin,
+      "Content-Type": "application/json",
+      "X-Review": "1",
+    };
+    const review = (await (
+      await fetch(new URL("/api/review", url), { headers })
+    ).json()) as { revision: string; path: string };
+    const note = {
+      revision: review.revision,
+      target: { path: review.path, start: 5, end: 5, quote: "30 seconds" },
+      body: "Timeout?",
+    };
+    for (const action of ["create", "done"]) {
+      const res = await fetch(new URL("/api/" + action, url), {
+        method: "POST",
+        headers,
+        body: JSON.stringify(note),
+      });
+      assert.equal(res.status, 200);
+    }
+    assert.equal(await agent.exited, 0);
+    const result = JSON.parse(await new Response(agent.stdout).text());
+    assert.equal(result.decision, "done");
+    assert.equal(result.threads[0].body, "Timeout?");
+  } finally {
+    agent.kill();
+  }
+  await Bun.write(
+    file,
+    readFileSync(file, "utf8") +
+      "\n```mermaid\nflowchart LR\n A[Queue] --> B[Worker]\n```\n",
+  );
   const child = Bun.spawn(
     [join(cwd, "node_modules/.bin/proposal-review"), file, "--no-open"],
     {
@@ -84,6 +130,36 @@ try {
         return route.continue();
       });
       await page.goto(launch);
+      const picker = page.locator(".reader-diagram select").first();
+      await picker.selectOption({ label: "Worker" });
+      await page.locator("#draft-feedback").fill("Check worker");
+      let release!: () => void;
+      const hold = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(
+        "**/api/create**",
+        async (route) => {
+          await hold;
+          await route.fulfill({ status: 409, json: { error: "Test failure" } });
+        },
+        { times: 1 },
+      );
+      await page.getByRole("button", { name: "Save note" }).click();
+      await page
+        .getByRole("status")
+        .filter({ hasText: "Sending feedback" })
+        .waitFor();
+      release();
+      await page.getByText("Test failure", { exact: true }).first().waitFor();
+      assert.equal(
+        await page.locator("#draft-feedback").inputValue(),
+        "Check worker",
+      );
+      await page.getByRole("button", { name: "Save note" }).click();
+      await page.getByText("Check worker", { exact: true }).first().waitFor();
+      await page.locator("#draft-feedback").waitFor({ state: "detached" });
+
       await page
         .locator("h1")
         .filter({ hasText: "Retry stalled jobs" })
@@ -153,7 +229,7 @@ try {
       );
       await page.keyboard.press("Escape");
       await page.getByRole("button", { name: "Edit", exact: true }).click();
-      const editor = page.locator(".cm-content");
+      const editor = page.locator(".tiptap").first();
       await editor.click();
       await page.keyboard.press("Control+Home");
       await page.keyboard.press("Home");
@@ -161,6 +237,16 @@ try {
       await page.getByRole("button", { name: "Save changes" }).click();
       await page.getByText("Saved", { exact: true }).first().waitFor();
       assert(readFileSync(file, "utf8").includes("A test edit"));
+      assert(
+        readFileSync(file, "utf8").includes(
+          '[Read the rollout checks](./sections/rollout.md "include")',
+        ),
+      );
+      await page
+        .getByRole("button", { name: "Close", exact: true })
+        .first()
+        .click();
+      await page.getByText("Review closed", { exact: true }).waitFor();
       assert.deepEqual(errors, []);
       console.log("Packed CLI passed browser smoke test");
     } finally {

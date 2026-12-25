@@ -1024,3 +1024,14 @@ a {
   justify-content: flex-start;
   width: 100%;
 }
+.visual{padding:0 20px 20px}
+.visual .tiptap{min-height:1.5em;line-height:1.65;outline:none;border-radius:4px;overflow-wrap:anywhere}
+.visual .tiptap:focus{box-shadow:0 0 0 3px #14857433}
+.visual .tiptap p{margin:1em 0}
+.format-bar{display:flex;flex-wrap:wrap;gap:4px;padding:10px 0}
+.visual .protected-block{margin:16px 0}
+.visual .reader-section-action,.visual .reader-target-button{display:none}
+.progress-note{padding:10px;background:#e5f4ef;color:#185146;border-radius:6px}
+.end-review{margin:15vh auto;max-width:480px;padding:24px}
+.editor-title{flex-wrap:wrap}
+.document-content[hidden]{display:none}

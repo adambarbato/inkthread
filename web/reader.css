@@ -274,3 +274,5 @@
   font: inherit;
   padding: 0.25rem;
 }
+select.reader-control{max-width:min(100%, 19rem);text-overflow:ellipsis}
+.visual .protected-block [data-reader-control]{display:none}

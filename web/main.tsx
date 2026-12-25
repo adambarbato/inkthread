@@ -151,6 +151,8 @@ function App() {
   const [stale, setStale] = useState(false);
   const [revisionNotice, setRevisionNotice] = useState("");
   const [buffer, setBuffer] = useState<Buffer>();
+  const [finished, setFinished] = useState("");
+  const [visual, setVisual] = useState(true);
   const [editing, setEditing] = useState(false);
   const [editTarget, setEditTarget] = useState<{ line: number }>();
   const [draft, setDraft] = useState<Draft | undefined>(() => {
@@ -275,6 +277,7 @@ function App() {
   );
 
   useEffect(() => {
+    if (finished) return;
     void load();
     const refresh = () => {
       if (!document.hidden && !overview) void load(true);
@@ -287,7 +290,7 @@ function App() {
       window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
-  }, [load, overview]);
+  }, [load, overview, finished]);
 
   useEffect(() => {
     const pop = () => setFile(readLocation());
@@ -413,7 +416,7 @@ function App() {
   }
 
   function compose(target: Target, scope: Scope = "line") {
-    if (!review?.canPost) return;
+    if (mutation || !review?.canPost) return;
     if (dirty) {
       setToast("Save your current edits before adding feedback.");
       return;
@@ -443,8 +446,14 @@ function App() {
     setMutationError("");
     try {
       await request(endpoint(action, review.path), body);
-      done();
-      await load(true);
+      if (action === "create" || action === "reply") {
+        setMutation("sync");
+        await load();
+        done();
+      } else {
+        done();
+        await load();
+      }
     } catch (error) {
       setMutationError(localError(error));
       if (error instanceof RequestError) {
@@ -626,8 +635,29 @@ function App() {
     }
   })();
 
+  async function finish(action: "done" | "close") {
+    if (dirty || draft?.body.trim() || reply.trim()) {
+      setToast("Save or discard unsaved edits and feedback first.");
+      return;
+    }
+    setMutation(action);
+    try {
+      await request(endpoint(action), {});
+      setFinished(action === "done" ? "Review complete" : "Review closed");
+    } catch (error) {
+      setToast(localError(error));
+      setMutation("");
+    }
+  }
+  if (finished)
+    return (
+      <main className="end-review">
+        <h1>{finished}</h1>
+        <p>The local server has stopped. You can close this tab.</p>
+      </main>
+    );
   const renderReview =
-    review && buffer?.path === review.path && editing
+    review && buffer?.path === review.path && dirty
       ? { ...review, source: buffer.source }
       : review;
 
@@ -663,9 +693,7 @@ function App() {
             <>
               <span className="mode">
                 <i />
-                {review.mode === "local"
-                  ? "Local workspace"
-                  : "GitHub Enterprise"}
+                {review.mode === "local" ? "Local workspace" : "GitHub"}
               </span>
               <button
                 className="icon-button"
@@ -674,6 +702,24 @@ function App() {
                 onClick={() => void load()}
               >
                 <RefreshCw className={refreshing ? "spin" : ""} size={17} />
+              </button>
+            </>
+          )}
+          {review?.mode === "local" && (
+            <>
+              <button
+                className="button primary"
+                disabled={!!mutation}
+                onClick={() => finish("done")}
+              >
+                Done
+              </button>
+              <button
+                className="button"
+                disabled={!!mutation}
+                onClick={() => finish("close")}
+              >
+                Close
               </button>
             </>
           )}
@@ -745,11 +791,11 @@ function App() {
           {login ? (
             <>
               <p>
-                Use your GitHub Enterprise account to read the proposal and join
-                its discussion.
+                Use your GitHub account to read the proposal and join its
+                discussion.
               </p>
               <a className="button primary" href={login}>
-                Sign in with GitHub Enterprise <ArrowRight size={16} />
+                Sign in with GitHub <ArrowRight size={16} />
               </a>
             </>
           ) : refreshing ? (
@@ -764,8 +810,7 @@ function App() {
           ) : (
             <>
               <p>
-                Paste a GitHub Enterprise pull request URL to open its Markdown
-                proposal.
+                Paste a GitHub pull request URL to open its Markdown proposal.
               </p>
               <form
                 className="link-fields"
@@ -969,7 +1014,12 @@ function App() {
               {editing && buffer && (
                 <section className="editor">
                   <div className="editor-title">
-                    <strong>Markdown source</strong>
+                    <button
+                      className="button"
+                      onClick={() => setVisual(!visual)}
+                    >
+                      {visual ? "Markdown source" : "Visual editor"}
+                    </button>
                     <span>{dirty ? "Unsaved changes" : "Saved"}</span>
                     <button
                       className="button primary"
@@ -1007,6 +1057,15 @@ function App() {
                   )}
                   <Suspense fallback={<p>Loading the Markdown editor…</p>}>
                     <Editor
+                      key={buffer.revision + String(visual)}
+                      visual={visual}
+                      review={review}
+                      assetUrl={(path) =>
+                        endpoint("asset", review.path, {
+                          path,
+                          revision: review.revision,
+                        })
+                      }
                       source={buffer.source}
                       target={editTarget}
                       onChange={(source) =>
@@ -1023,7 +1082,7 @@ function App() {
                   )}
                 </section>
               )}
-              <div ref={content} className="document-content">
+              <div hidden={editing} ref={content} className="document-content">
                 <Reader
                   review={renderReview}
                   onOpen={openFile}
@@ -1097,6 +1156,13 @@ function App() {
                 )}
               </div>
 
+              {["create", "reply", "sync"].includes(mutation) && (
+                <p className="progress-note" role="status">
+                  {mutation === "sync"
+                    ? "Saved. Refreshing discussion…"
+                    : "Sending feedback…"}
+                </p>
+              )}
               {draft && (
                 <section className="composer" aria-label="Draft feedback">
                   <div className="composer-title">
@@ -1107,6 +1173,7 @@ function App() {
                     </strong>
                     <button
                       className="icon-button"
+                      disabled={!!mutation}
                       aria-label="Discard draft"
                       title="Discard draft"
                       onClick={() => {
@@ -1137,6 +1204,7 @@ function App() {
                     Feedback
                   </label>
                   <textarea
+                    disabled={!!mutation}
                     id="draft-feedback"
                     ref={composer}
                     rows={4}
@@ -1280,6 +1348,7 @@ function App() {
                         Reply
                       </label>
                       <textarea
+                        disabled={!!mutation}
                         id="reply"
                         rows={3}
                         value={reply}

@@ -1,8 +1,8 @@
 {
   "name": "proposal-review",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
-  "description": "Review rich Markdown proposals locally or on GitHub Enterprise Server with Bun",
+  "description": "Review rich Markdown proposals locally, on GitHub.com or on GitHub Enterprise Server with Bun",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/adambarbato/proposal-review.git"
@@ -18,7 +18,9 @@
     "protocol.md",
     "enterprise.md",
     "auth.html",
-    "DESIGN.md"
+    "DESIGN.md",
+    "skills",
+    "docs"
   ],
   "scripts": {
     "build": "vite build",
@@ -31,6 +33,10 @@
   },
   "devDependencies": {
     "@codemirror/lang-markdown": "^6.5.3",
+    "@tiptap/core": "^3.35.3",
+    "@tiptap/markdown": "^3.35.3",
+    "@tiptap/react": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
     "@types/bun": "^1.5.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

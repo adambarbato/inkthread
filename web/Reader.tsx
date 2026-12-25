@@ -566,6 +566,9 @@ function Figure({
           <TargetButton onClick={() => targetWithAsset(base, url, onTarget)}>
             Comment on figure
           </TargetButton>
+          {base.asset?.toLowerCase().endsWith(".svg") && (
+            <SvgPicker {...{ url, base, onTarget }} />
+          )}
           <TargetButton onClick={() => setRegionMode(!regionMode)}>
             {regionMode ? "Cancel region" : "Mark region"}
           </TargetButton>
@@ -916,6 +919,74 @@ function Video({
 let diagramNumber = 0;
 let mermaidEngine: Promise<(typeof import("mermaid"))["default"]> | undefined;
 
+// Inspect inert XML only. The untrusted document never enters the page.
+function diagramLabels(svg: string) {
+  const xml = new DOMParser().parseFromString(svg, "image/svg+xml");
+  const labels = Array.from(xml.querySelectorAll("text,foreignObject"))
+    .map((node) => node.textContent?.replace(/\s+/g, " ").trim().slice(0, 160))
+    .filter((s): s is string => !!s)
+    .slice(0, 250);
+  return labels.map((label, i) =>
+    labels.indexOf(label) === labels.lastIndexOf(label)
+      ? label
+      : label + " (#" + (i + 1) + ")",
+  );
+}
+function ElementPicker({
+  labels,
+  base,
+  url,
+  onTarget,
+}: {
+  labels: string[];
+  base: Target;
+  url?: string;
+  onTarget: ReaderProps["onTarget"];
+}) {
+  const { active } = useDocumentContext();
+  if (!labels.length) return null;
+  const selected = sameTarget(active, base) ? active?.quote : "";
+  return (
+    <select
+      className="reader-control"
+      aria-label="Comment on diagram element"
+      value={labels.includes(selected || "") ? selected : ""}
+      onChange={(e) => {
+        const quote = e.target.value;
+        if (!quote) return;
+        const target = { ...base, quote };
+        if (url) targetWithAsset(target, url, onTarget);
+        else onTarget(target);
+      }}
+    >
+      <option value="" disabled>
+        Comment on element…
+      </option>
+      {labels.map((label, i) => (
+        <option key={i} value={label}>
+          {label}
+        </option>
+      ))}
+    </select>
+  );
+}
+function SvgPicker({
+  url,
+  base,
+  onTarget,
+}: {
+  url: string;
+  base: Target;
+  onTarget: ReaderProps["onTarget"];
+}) {
+  const result = useRemoteText(url, 512 * 1024);
+  const labels = useMemo(
+    () => (result && "text" in result ? diagramLabels(result.text) : []),
+    [result],
+  );
+  return <ElementPicker {...{ labels, url, base, onTarget }} />;
+}
+
 function Diagram({
   source,
   base,
@@ -927,6 +998,7 @@ function Diagram({
   onTarget: ReaderProps["onTarget"];
   url?: string;
 }) {
+  const [labels, setLabels] = useState<string[]>([]);
   const [image, setImage] = useState<string>();
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -969,6 +1041,7 @@ function Diagram({
         objectUrl = URL.createObjectURL(
           new Blob([result.svg], { type: "image/svg+xml" }),
         );
+        setLabels(diagramLabels(result.svg));
         setImage(objectUrl);
         setError(false);
       })
@@ -1013,6 +1086,7 @@ function Diagram({
         >
           Comment on diagram
         </TargetButton>
+        <ElementPicker {...{ labels, url, base, onTarget }} />
       </span>
     </span>
   );
