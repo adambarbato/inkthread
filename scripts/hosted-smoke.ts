@@ -5,7 +5,7 @@ export async function checkHosted(cwd: string) {
   const origin = "https://review.example.test";
   const github = "https://git.example.test";
   const child = Bun.spawn(
-    [join(cwd, "node_modules/.bin/proposal-review"), "serve"],
+    [join(cwd, "node_modules/.bin/inkthread"), "serve"],
     {
       cwd,
       env: {

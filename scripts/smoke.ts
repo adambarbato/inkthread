@@ -7,8 +7,8 @@ import { join, resolve } from "node:path";
 import assert from "node:assert/strict";
 import pkg from "../package.json";
 
-const cwd = mkdtempSync(join(tmpdir(), "proposal-smoke-"));
-const archive = resolve("proposal-review-" + pkg.version + ".tgz");
+const cwd = mkdtempSync(join(tmpdir(), "inkthread-smoke-"));
+const archive = resolve("inkthread-" + pkg.version + ".tgz");
 try {
   await Bun.write(join(cwd, "package.json"), '{"private":true}');
   const install = Bun.spawnSync(
@@ -17,7 +17,7 @@ try {
   );
   assert.equal(install.exitCode, 0, install.stderr.toString());
   await checkHosted(cwd);
-  const bin = join(cwd, "node_modules/.bin/proposal-review");
+  const bin = join(cwd, "node_modules/.bin/inkthread");
   assert.equal(
     Bun.spawnSync([bin, "--version"], { cwd }).stdout.toString().trim(),
     pkg.version,
@@ -27,7 +27,7 @@ try {
     env: {
       ...process.env,
       TMPDIR: cwd,
-      PROPOSAL_REVIEW_DB: join(cwd, "demo.db"),
+      INKTHREAD_DB: join(cwd, "demo.db"),
     },
     stdout: "pipe",
     stderr: "inherit",
@@ -51,10 +51,10 @@ try {
     demo.kill();
     await demo.exited;
   }
-  const file = join(cwd, "node_modules/proposal-review/examples/retries.md");
+  const file = join(cwd, "node_modules/inkthread/examples/retries.md");
   const agent = Bun.spawn([bin, file, "--wait", "--json", "--no-open"], {
     cwd,
-    env: { ...process.env, PROPOSAL_REVIEW_DB: join(cwd, "agent.db") },
+    env: { ...process.env, INKTHREAD_DB: join(cwd, "agent.db") },
     stderr: "pipe",
     stdout: "pipe",
   });
@@ -99,10 +99,10 @@ try {
       "\n```mermaid\nflowchart LR\n A[Queue] --> B[Worker]\n```\n",
   );
   const child = Bun.spawn(
-    [join(cwd, "node_modules/.bin/proposal-review"), file, "--no-open"],
+    [join(cwd, "node_modules/.bin/inkthread"), file, "--no-open"],
     {
       cwd,
-      env: { ...process.env, PROPOSAL_REVIEW_DB: join(cwd, "notes.db") },
+      env: { ...process.env, INKTHREAD_DB: join(cwd, "notes.db") },
       stdout: "pipe",
       stderr: "inherit",
     },
@@ -132,6 +132,16 @@ try {
         return route.continue();
       });
       await page.goto(launch);
+      await page.getByRole("button", { name: "Switch to dark mode" }).click();
+      assert.equal(
+        await page.evaluate(() => document.documentElement.dataset.theme),
+        "dark",
+      );
+      await page.getByRole("button", { name: "Switch to light mode" }).click();
+      assert.equal(
+        await page.evaluate(() => document.documentElement.dataset.theme),
+        "light",
+      );
       const picker = page.locator(".reader-diagram select").first();
       await picker.selectOption({ label: "Worker" });
       await page.locator("#draft-feedback").fill("Check worker");
@@ -245,10 +255,10 @@ try {
         ),
       );
       await page
-        .getByRole("button", { name: "Close", exact: true })
+        .getByRole("button", { name: "Exit", exact: true })
         .first()
         .click();
-      await page.getByText("Review closed", { exact: true }).waitFor();
+      await page.getByText("Session exited", { exact: true }).waitFor();
       assert.deepEqual(errors, []);
       console.log("Packed CLI passed browser smoke test");
     } finally {

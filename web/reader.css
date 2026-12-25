@@ -1,9 +1,14 @@
-.proposal-reader {
+.inkthread-reader {
   --reader-line: var(--line, #d9dfeb);
   --reader-soft: var(--surface-muted, #f4f6fa);
   --reader-accent: var(--accent, #3857ad);
   min-width: 0;
   overflow-wrap: anywhere;
+}
+[data-theme="dark"] .reader-figure .reader-image-surface img,
+[data-theme="dark"] .reader-walkthrough .reader-image-surface img {
+  background: #f8f9fc;
+  border-radius: 6px;
 }
 .reader-document {
   line-height: 1.7;
@@ -230,6 +235,10 @@
   outline: 2px solid #c08a28;
   outline-offset: 3px;
 }
+[data-theme="dark"] .reader-active-block {
+  background: #473915;
+  outline-color: #d9a53b;
+}
 ::highlight(reader-active-1),
 ::highlight(reader-active-2),
 ::highlight(reader-active-3),
@@ -238,6 +247,15 @@
 ::highlight(reader-active-6) {
   background: #ffe69c;
   color: #232016;
+}
+[data-theme="dark"] ::highlight(reader-active-1),
+[data-theme="dark"] ::highlight(reader-active-2),
+[data-theme="dark"] ::highlight(reader-active-3),
+[data-theme="dark"] ::highlight(reader-active-4),
+[data-theme="dark"] ::highlight(reader-active-5),
+[data-theme="dark"] ::highlight(reader-active-6) {
+  background: #6b5314;
+  color: #fff6dc;
 }
 @media (prefers-reduced-motion: reduce) {
   .reader-step-ring {

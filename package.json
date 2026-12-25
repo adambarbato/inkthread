@@ -1,14 +1,14 @@
 {
-  "name": "proposal-review",
+  "name": "inkthread",
   "version": "0.2.0",
   "type": "module",
   "description": "Review rich Markdown proposals locally, on GitHub.com or on GitHub Enterprise Server with Bun",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/adambarbato/proposal-review.git"
+    "url": "git+https://github.com/adambarbato/inkthread.git"
   },
   "bin": {
-    "proposal-review": "bin/cli.js"
+    "inkthread": "bin/cli.js"
   },
   "files": [
     "bin",

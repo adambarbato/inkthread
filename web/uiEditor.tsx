@@ -11,10 +11,12 @@ function SourceEditor({
   source,
   onChange,
   target,
+  theme = "light",
 }: {
   source: string;
   onChange: (source: string) => void;
   target?: { line: number };
+  theme?: "light" | "dark";
 }) {
   const editor = useRef<ReactCodeMirrorRef>(null);
 
@@ -39,6 +41,7 @@ function SourceEditor({
     <CodeMirror
       ref={editor}
       aria-label="Markdown source"
+      theme={theme}
       value={source}
       minHeight="15rem"
       maxHeight="33rem"
@@ -201,6 +204,7 @@ export default function Editor(props: Props) {
               <Reader
                 review={{ ...props.review, source: part.text }}
                 assetUrl={props.assetUrl}
+                theme={props.theme}
                 onOpen={() => {}}
                 onTarget={() => {}}
               />

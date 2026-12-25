@@ -20,7 +20,7 @@ function databasePath() {
   const appData = process.platform === 'darwin'
     ? join(homedir(), 'Library', 'Application Support')
     : process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share')
-  const folder = join(appData, 'proposal-review')
+  const folder = join(appData, 'inkthread')
   mkdirSync(folder, { recursive: true, mode: 0o700 })
   if (!lstatSync(folder).isDirectory()) throw new Error('Local application data must be a directory')
   chmodSync(folder, 0o700)
@@ -165,7 +165,7 @@ export function localHandler(file: string, secret: string, dbPath?: string) {
   if (!validPath(entry)) throw new Error('Invalid document path')
   const db = openDatabase(dbPath ?? databasePath())
   const session = crypto.randomUUID()
-  const sessionCookie = `proposal_review_session_${crypto.randomUUID()}`
+  const sessionCookie = `inkthread_session_${crypto.randomUUID()}`
   let launchUsed = false
 
   const queryThreads = db.query<{ revision: string; thread: string }, [string, string]>(

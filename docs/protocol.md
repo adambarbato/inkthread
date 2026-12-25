@@ -1,6 +1,6 @@
 # Protocol & API reference
 
-This document describes the technical contract implemented by `proposal-review`: how selections and media targets are captured, anchored, reanchored, synced to GitHub PR comments, and served over the local and hosted HTTP APIs.
+This document describes the technical contract implemented by `inkthread`: how selections and media targets are captured, anchored, reanchored, synced to GitHub PR comments, and served over the local and hosted HTTP APIs.
 
 ---
 
@@ -121,7 +121,7 @@ The UI shows the suggested fallback scope and requires explicit reviewer confirm
 
 ## 5. GitHub comment format & hidden anchor marker
 
-Every comment posted by Proposal Review is formatted by `formatCommentBody()` so it is cleanly readable in GitHub's native UI *and* machine-recoverable in Proposal Review:
+Every comment posted by Inkthread is formatted by `formatCommentBody()` so it is cleanly readable in GitHub's native UI *and* machine-recoverable in Inkthread:
 
 ```markdown
 **examples/retries.md · L5**
@@ -130,17 +130,17 @@ Every comment posted by Proposal Review is formatted by `formatCommentBody()` so
 
 What stops the first worker from committing late?
 
-<!-- proposal-review:v1:eyJ2IjoxLCJpZCI6Ii4uLiIsInJlcG8iOiIuLi4iLCJyZXZpc2lvbiI6Ii4uLiIsInRhcmdldCI6ey4uLn19 -->
+<!-- inkthread:v1:eyJ2IjoxLCJpZCI6Ii4uLiIsInJlcG8iOiIuLi4iLCJyZXZpc2lvbiI6Ii4uLiIsInRhcmdldCI6ey4uLn19 -->
 ```
 
-Header fields include line range (`L5` or `L5–L8`), `asset \`...\``, `step \`...\``, `region [cx, cy, rx, ry]`, and `time <sec>s` when present. Conversation-scope comments hyperlink the file path directly to the reviewed commit SHA on GitHub.
+Header fields include line range (`L5` or `L5–L8`), `asset \`...\``, `step \`...\``, human-readable `circled region: <area> (x <left>%–<right>% from left, y <top>%–<bottom>% from top)`, and `time <sec>s` when present. Conversation-scope comments hyperlink the file path directly to the reviewed commit SHA on GitHub.
 
-### Anchor marker rules (`<!-- proposal-review:v1:<base64> -->`)
-- Payload schema: `{ v: 1, id: "<uuid>", repo: "<owner/repo>", revision: "<40-char sha>", target: Target }`.
+### Anchor marker rules (`<!-- inkthread:v1:<base64> -->`)
+- Payload schema: `{ v: 1, id: "<uuid>", repo: "<owner/repo>", revision: "<40-char sha>", target: Target }`. Legacy `<!-- proposal-review:v1:... -->` markers remain readable for backwards compatibility.
 - **8 KiB size cap:** If the encoded marker exceeds 8,192 bytes, `target.quote` is truncated to 500 chars with `target.digest = "sha256:<hex>"` and `prefix`/`suffix` trimmed to 48 chars (or stripped if still over 8 KiB).
 - **Untrusted input validation:** On read (`parseCommentBody()`), markers are validated against schema, size (`<= 8 KiB`), enclosing `owner/repo`, valid 40-char SHA, and enclosing file path (for file/line threads). Spoofed or cross-repo markers are ignored.
 - **Visible edits win:** If someone edits the visible `> quote` block on GitHub, the edited visible quote overrides the hidden marker's quote (clearing stale `prefix`/`suffix`).
-- **Stripped-marker fallback:** If a host strips HTML comments or a comment was written natively on GitHub, Proposal Review falls back cleanly to the visible quote (if present) and GitHub's native file/line position.
+- **Stripped-marker fallback:** If a host strips HTML comments or a comment was written natively on GitHub, Inkthread falls back cleanly to the visible quote (if present) and GitHub's native file/line position.
 
 ### Timeout reconciliation
 If a `POST /api/create` network call times out or fails before a response arrives (without an HTTP API error), the server checks recent comments by the signed-in user for the generated anchor `uuid` (`findPostedCommentByUuid()`). If the comment actually landed on GitHub, it returns `200 { ok: true }` instead of prompting a duplicate post; otherwise it returns `504` indicating it is safe to retry manually.
@@ -161,7 +161,7 @@ If a `POST /api/create` network call times out or fails before a response arrive
 
 All endpoints are same-origin under the running Bun server. Every `POST` request requires `Content-Type: application/json`, `X-Review: 1`, and `Origin` matching the server origin.
 
-### Local mode (`proposal-review FILE.md`)
+### Local mode (`inkthread FILE.md`)
 
 | Method & path | Auth | Body / query | Response |
 | --- | --- | --- | --- |
@@ -175,19 +175,19 @@ All endpoints are same-origin under the running Bun server. Every `POST` request
 | `POST /api/done` | Session cookie + CSRF | `{}` | `200 { ok: true }`, writes output if `--wait`/`--json` and stops server |
 | `POST /api/close` | Session cookie + CSRF | `{}` | `200 { ok: true }`, writes output if `--wait`/`--json` and stops server |
 
-### Hosted GitHub mode (`proposal-review serve`)
+### Hosted GitHub mode (`inkthread serve`)
 
 | Method & path | Auth | Body / query | Response |
 | --- | --- | --- | --- |
 | `GET /` and `GET /:owner/:repo/pull/:pr` | Public SPA shell | Optional `?file=<path>` | `200` `index.html` |
 | `GET /auth/login` | Public | `?returnTo=<relative-path>` | `302` to `<GITHUB_ORIGIN>/login/oauth/authorize` + sets browser session cookie |
-| `GET /auth/callback` | Browser cookie + one-time `state` | `?code=...&state=...` | `302` to `returnTo` + rotates `pr_session` cookie (`HttpOnly; SameSite=Lax; Secure`) |
+| `GET /auth/callback` | Browser cookie + one-time `state` | `?code=...&state=...` | `302` to `returnTo` + rotates `inkthread_session` cookie (`HttpOnly; SameSite=Lax; Secure`) |
 | `POST /auth/logout` or `POST /api/logout` | CSRF | `{}` | `200 { ok: true }`, clears session and cookie |
-| `GET /api/review` | `pr_session` | `?owner=&repo=&pr=[&file=]` | `200` `Review` JSON (`401 { error, login }` if unauthenticated) |
-| `GET /api/asset` | `pr_session` | `?owner=&repo=&[pr=]&path=&revision=<40-sha>` | `200` raw asset bytes with `Content-Security-Policy: default-src 'none'; sandbox` |
-| `POST /api/create` | `pr_session` + CSRF | `?owner=&repo=&pr=` + `{ revision, target, body, scope? }` | `200 { ok: true }` or `409 { error, revision? , scope? }` |
-| `POST /api/reply` | `pr_session` + CSRF | `?owner=&repo=&pr=` + `{ id, body }` | `200 { ok: true }` |
-| `POST /api/resolve` | `pr_session` + CSRF | `?owner=&repo=&pr=` + `{ id, resolved }` | `200 { ok: true }` |
+| `GET /api/review` | `inkthread_session` | `?owner=&repo=&pr=[&file=]` | `200` `Review` JSON (`401 { error, login }` if unauthenticated) |
+| `GET /api/asset` | `inkthread_session` | `?owner=&repo=&[pr=]&path=&revision=<40-sha>` | `200` raw asset bytes with `Content-Security-Policy: default-src 'none'; sandbox` |
+| `POST /api/create` | `inkthread_session` + CSRF | `?owner=&repo=&pr=` + `{ revision, target, body, scope? }` | `200 { ok: true }` or `409 { error, revision? , scope? }` |
+| `POST /api/reply` | `inkthread_session` + CSRF | `?owner=&repo=&pr=` + `{ id, body }` | `200 { ok: true }` |
+| `POST /api/resolve` | `inkthread_session` + CSRF | `?owner=&repo=&pr=` + `{ id, resolved }` | `200 { ok: true }` |
 | `POST /api/save` | Disabled | — | `403` (local file editing disabled in hosted mode) |
 
 ---

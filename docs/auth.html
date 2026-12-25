@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Proposal Review · GitHub sign-in &amp; permissions</title>
+<title>Inkthread · GitHub sign-in &amp; permissions</title>
 <style>
 *{box-sizing:border-box}body{margin:0;padding:24px;max-width:900px;font:14px/1.45 var(--font-sans,system-ui);color:var(--foreground,inherit)}
 section+section{margin-top:26px}h2{font-size:18px;letter-spacing:-.4px;margin:0 0 12px}h2 span{color:var(--muted-foreground,#768498);font-size:12px;margin-right:10px;font-family:monospace}
@@ -27,10 +27,10 @@ p{margin:9px 0;font-size:13px}
 <h2><span>01</span>One shared deployment for GitHub.com or GHES</h2>
 <div class="flow">
 <article><b>Reviewer’s browser</b>Opens a link from the PR. Runs the bundled Vite/React reader.<small>Holds an HttpOnly session cookie</small></article>
-<article><b>Proposal Review service</b>Serves the reader over HTTPS and calls GitHub on behalf of each reviewer.<small>Holds the app secret and in-memory user tokens</small></article>
+<article><b>Inkthread service</b>Serves the reader over HTTPS and calls GitHub on behalf of each reviewer.<small>Holds the app secret and in-memory user tokens</small></article>
 <article><b>GitHub.com or GHES</b>Handles login, checks access and stores files and PR threads.<small>GitHub App installed on selected repos</small></article>
 </div>
-<p>Only OAuth sign-in takes the browser directly to GitHub. The reader requests private files and posts comments through the Proposal Review server.</p>
+<p>Only OAuth sign-in takes the browser directly to GitHub. The reader requests private files and posts comments through the Inkthread server.</p>
 </section>
 <section>
 <h2><span>02</span>First visit from a PR link</h2>

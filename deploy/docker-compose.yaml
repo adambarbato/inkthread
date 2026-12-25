@@ -1,0 +1,51 @@
+# Example production deployment for Inkthread behind Caddy.
+#
+# 1. Copy .env.example to .env and fill in your GitHub App credentials and domain.
+# 2. Run: docker compose up -d
+#
+# See ../docs/github-server.md for GitHub App setup and GHES internal CA notes.
+
+services:
+  inkthread:
+    # Replace the image path if you mirror or fork this repository.
+    image: ghcr.io/adambarbato/inkthread:latest
+    # Uncomment to build from this checkout instead of pulling from GHCR:
+    # build: ..
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      REVIEW_ORIGIN: https://${REVIEW_DOMAIN:?Set REVIEW_DOMAIN in .env}
+      GITHUB_ORIGIN: ${GITHUB_ORIGIN:-https://github.com}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:?Set GITHUB_CLIENT_ID in .env}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:?Set GITHUB_CLIENT_SECRET in .env}
+      HOST: 0.0.0.0
+      PORT: "3000"
+      # For GHES with a private/internal CA, mount the PEM bundle below and set:
+      # NODE_EXTRA_CA_CERTS: /certs/internal-ca.pem
+    # volumes:
+    #   - ./certs/internal-ca.pem:/certs/internal-ca.pem:ro
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - inkthread
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      REVIEW_DOMAIN: ${REVIEW_DOMAIN:?Set REVIEW_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

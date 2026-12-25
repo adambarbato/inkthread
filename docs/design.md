@@ -1,6 +1,6 @@
-# Proposal Review — Original Design Record
+# Inkthread — Original Design Record
 
-> **Historical design record.** This document captures the original product decision, research notes, and delivery plan that motivated `proposal-review`. For current shipped behavior and setup instructions, see the [README](../README.md), [Local review & agent integration](local-and-agents.md), [Rich Markdown authoring](authoring.md), [GitHub server setup](github-server.md), and [Protocol & API reference](protocol.md).
+> **Historical design record.** This document captures the original product decision, research notes, and delivery plan that motivated `inkthread` (originally prototyped as `proposal-review`). For current shipped behavior and setup instructions, see the [README](../README.md), [Local review & agent integration](local-and-agents.md), [Rich Markdown authoring](authoring.md), [GitHub server setup](github-server.md), and [Protocol & API reference](protocol.md).
 
 **Decision requested** · Test a shared Markdown reader for local drafting and GitHub / GitHub Enterprise Server (GHES) review. Fund the first three days to prove comment placement and evaluate reuse before building the rest.
 
@@ -12,7 +12,7 @@ Start with the [example proposal](../examples/retries.md). It doubles as the fir
 
 **Reviewers open a link.** The author pastes a **Read interactive proposal** link into the PR description. For example, `https://review.example.corp/engineering/jobs/pull/42?file=docs/retries.md` opens that document at the current PR head. The first visit offers **Sign in with GitHub** and returns to the same document. A reviewer can play a diagram, select a sentence and post a comment under their own name without installing software, cloning a repo, opening a terminal or handling a token. A **View on GitHub** link returns to the native thread.
 
-**Authors work locally.** A Bun executable opens the same reader on loopback with editing enabled. Authors can launch it from an agent or run `proposal-review open docs/retries.md`. Save private notes outside the checkout and copy feedback offline. Once a PR exists, paste its URL into the reader and choose **Copy review link**. No build or deployment per proposal.
+**Authors work locally.** A Bun executable opens the same reader on loopback with editing enabled. Authors can launch it from an agent or run `inkthread open docs/retries.md`. Save private notes outside the checkout and copy feedback offline. Once a PR exists, paste its URL into the reader and choose **Copy review link**. No build or deployment per proposal.
 
 [View the deployment, sign-in and interactive permission diagrams](auth.html) in a browser.
 

@@ -1,0 +1,9 @@
+{$REVIEW_DOMAIN} {
+	# For an internal-only hostname without public ACME, uncomment one of:
+	# tls internal
+	# tls /certs/server.crt /certs/server.key
+
+	# Caddy preserves the incoming Host header by default, which Inkthread
+	# validates against REVIEW_ORIGIN.
+	reverse_proxy inkthread:3000
+}

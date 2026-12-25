@@ -1,5 +1,5 @@
 import { ghFetch, type NormalizedConfig } from "./github-auth.ts";
-import { encodeRepoPath, isValidSha, parseCommentBody } from "./github-protocol.ts";
+import { encodeRepoPath, extractAnchorUuid, isValidSha, parseCommentBody } from "./github-protocol.ts";
 import type { Thread } from "./types.ts";
 
 export class GithubApiError extends Error {
@@ -1033,18 +1033,8 @@ export async function findPostedCommentByUuid(params: {
     if (!Array.isArray(data)) return false;
     for (const c of data) {
       if ((c.user?.login ?? "").toLowerCase() !== author.toLowerCase()) continue;
-      if (typeof c.body === "string" && c.body.includes("proposal-review:v1:")) {
-        // Decode anchor UUID safely
-        const m = /<!--\s*proposal-review:v1:([A-Za-z0-9+/=]+)\s*-->/.exec(c.body);
-        if (!m) continue;
-        try {
-          const parsed = JSON.parse(Buffer.from(m[1]!, "base64").toString("utf8")) as {
-            id?: string;
-          };
-          if (parsed?.id === uuid) return true;
-        } catch {
-          // Ignore malformed markers
-        }
+      if (typeof c.body === "string" && extractAnchorUuid(c.body) === uuid) {
+        return true;
       }
     }
     return false;

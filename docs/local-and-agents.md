@@ -1,6 +1,6 @@
 # Local review & agent integration
 
-Run `proposal-review` locally on your machine to review, annotate, and edit Markdown proposals privately—by yourself or in a tight feedback loop with a coding agent. Local mode requires no GitHub account, no network access, and writes no sidecar files into your repository.
+Run `inkthread` locally on your machine to review, annotate, and edit Markdown proposals privately—by yourself or in a tight feedback loop with a coding agent. Local mode requires no GitHub account, no network access, and writes no sidecar files into your repository.
 
 ---
 
@@ -9,19 +9,19 @@ Run `proposal-review` locally on your machine to review, annotate, and edit Mark
 Requires [Bun](https://bun.sh) `>= 1.3.0`.
 
 ```sh
-bunx proposal-review [open] FILE.md [--wait] [--json] [--no-open]
-bunx proposal-review --demo [--wait] [--json] [--no-open]
-bunx proposal-review serve
-bunx proposal-review --version
-bunx proposal-review --help
+bunx inkthread [open] FILE.md [--wait] [--json] [--no-open]
+bunx inkthread --demo [--wait] [--json] [--no-open]
+bunx inkthread serve
+bunx inkthread --version
+bunx inkthread --help
 ```
 
 | Flag / command | Behavior |
 | --- | --- |
 | `[open] FILE.md` | Opens a local Markdown file (`.md`, `.markdown`, `.mdown`, `.mdx`) on a loopback server (`127.0.0.1` on an ephemeral port). The `open` subcommand is optional. |
 | `--demo` | Copies the bundled `examples/` proposal (`retries.md`, `retry.svg`, `retry.steps.json`, `sections/rollout.md`) into a fresh temporary directory, prints the copy's path to `stderr`, and opens it. |
-| `--wait` | Local mode only. Prints the launch URL to `stderr` instead of `stdout`, waits until the reviewer clicks **Done** or **Close** in the browser, writes feedback to `stdout`, and exits. |
-| `--json` | Local mode only. Prints the launch URL to `stderr` instead of `stdout`. When the reviewer clicks **Done** or **Close**, writes a single structured JSON object (`{decision, path, revision, threads}`) to `stdout` and exits. Combine with `--wait` for agent automation: `bunx proposal-review FILE.md --wait --json`. |
+| `--wait` | Local mode only. Prints the launch URL to `stderr` instead of `stdout`, waits until the reviewer clicks **Send Feedback** or **Exit** in the browser, writes feedback to `stdout`, and exits. |
+| `--json` | Local mode only. Prints the launch URL to `stderr` instead of `stdout`. When the reviewer clicks **Send Feedback** or **Exit**, writes a single structured JSON object (`{decision, path, revision, threads}`) to `stdout` and exits. Combine with `--wait` for agent automation: `bunx inkthread FILE.md --wait --json`. |
 | `--no-open` | Prints the one-time launch URL without automatically opening your system browser. |
 | `serve` | Starts the hosted GitHub PR review server (see [GitHub server setup](github-server.md)). |
 
@@ -29,46 +29,46 @@ bunx proposal-review --help
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `PROPOSAL_REVIEW_DB` | OS app-data directory (see [Storage & recovery](#storage--recovery)) | Override the private SQLite file path used to store local threads and save-recovery snapshots. |
+| `INKTHREAD_DB` | OS app-data directory (see [Storage & recovery](#storage--recovery)) | Override the private SQLite file path used to store local threads and save-recovery snapshots. (`PROPOSAL_REVIEW_DB` is also accepted as a fallback.) |
 
 Local mode ignores all `GITHUB_*` and `REVIEW_ORIGIN` server variables.
 
 ---
 
-## Giving Proposal Review to your coding agent
+## Giving Inkthread to your coding agent
 
 ### Using the bundled agent skill
 
-This repository includes an agent skill at [`skills/proposal-review/SKILL.md`](../skills/proposal-review/SKILL.md).
+This repository includes an agent skill at [`skills/inkthread/SKILL.md`](../skills/inkthread/SKILL.md).
 
 To enable it in an agent that supports `SKILL.md` directories (such as Claude Code, Codex, Antigravity, or other Agent Skills–compatible tools):
 
-- **Project-level:** copy or symlink `skills/proposal-review` into your project's skills folder (e.g., `.agents/skills/proposal-review` or `.claude/skills/proposal-review`).
-- **User-level:** copy or symlink `skills/proposal-review` into your global user skills folder (e.g., `~/.agents/skills/proposal-review` or `~/.claude/skills/proposal-review`).
-- **From a local clone or installed package:** reference `skills/proposal-review/SKILL.md` directly.
+- **Project-level:** copy or symlink `skills/inkthread` into your project's skills folder (e.g., `.agents/skills/inkthread` or `.claude/skills/inkthread`).
+- **User-level:** copy or symlink `skills/inkthread` into your global user skills folder (e.g., `~/.agents/skills/inkthread` or `~/.claude/skills/inkthread`).
+- **From a local clone or installed package:** reference `skills/inkthread/SKILL.md` directly.
 
-Once installed, ask your agent to draft a proposal and open it for review, and it will run `proposal-review` and consume your structured feedback automatically.
+Once installed, ask your agent to draft a proposal and open it for review, and it will run `inkthread` and consume your structured feedback automatically.
 
 ### Running directly from an agent (`--wait --json`)
 
-If your agent does not use skill files, instruct it to launch Proposal Review with `--wait --json`:
+If your agent does not use skill files, instruct it to launch Inkthread with `--wait --json`:
 
 ```sh
-bunx proposal-review ./docs/proposal.md --wait --json
+bunx inkthread ./docs/proposal.md --wait --json
 ```
 
 #### Lifecycle
 
 1. **Launch:** The process starts a loopback server on `127.0.0.1:<ephemeral-port>`, prints the one-time launch URL (`http://127.0.0.1:<port>/?session=<uuid>`) to **`stderr`**, and opens the default browser (unless `--no-open` is passed).
 2. **Review & edit:** The reviewer reads the rendered proposal, optionally makes direct edits (visual or Markdown source), and adds anchored notes, replies, or resolutions.
-3. **Finish:** The reviewer clicks **Done** or **Close** in the header bar (closing the browser tab alone does not submit the review):
+3. **Finish:** The reviewer clicks **Send Feedback** or **Exit** in the header bar (closing the browser tab alone does not submit the review):
    - Unsaved edits, note drafts, or reply drafts block finishing until saved or discarded so nothing is silently lost.
-   - The browser calls `POST /api/done` or `POST /api/close`.
+   - The browser calls `POST /api/done` (for **Send Feedback**) or `POST /api/close` (for **Exit**).
    - The CLI writes the result to **`stdout`** and stops the server cleanly.
 
 #### `--json` stdout contract
 
-On **Done** or **Close**, `stdout` receives one JSON line:
+On **Send Feedback** or **Exit**, `stdout` receives one JSON line:
 
 ```json
 {
@@ -99,7 +99,7 @@ On **Done** or **Close**, `stdout` receives one JSON line:
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `decision` | `"done" \| "closed"` | `"done"` when the reviewer clicked **Done** (ready for the agent to address feedback or proceed); `"closed"` when the reviewer clicked **Close** (ended the session). |
+| `decision` | `"done" \| "closed"` | `"done"` when the reviewer clicked **Send Feedback** (ready for the agent to address feedback or proceed); `"closed"` when the reviewer clicked **Exit** (ended the session without requesting revisions). |
 | `path` | `string` | Workspace-relative POSIX path to the opened Markdown file. |
 | `revision` | `string` | SHA-256 hex digest of the current document and all referenced local assets/includes at finish time. |
 | `threads` | `Thread[]` | All threads stored for this document (both open and resolved). Filter for `resolved === false` to find open items. |
@@ -118,7 +118,7 @@ Each `Thread.target` can contain:
 | `step` | `string` | Walkthrough step `id` (from `.steps.json`). |
 | `time` | `number` | Video playback position in milliseconds. |
 
-> **Note:** Without `--json`, `--wait` alone writes `"Review closed"` on Close, or newline-delimited JSON objects for each unresolved thread on Done (or `"No open feedback"` if all threads are resolved). For programmatic agents, always prefer `--wait --json`.
+> **Note:** Without `--json`, `--wait` alone writes `"Review closed"` on Exit, or newline-delimited JSON objects for each unresolved thread on Send Feedback (or `"No open feedback"` if all threads are resolved). For programmatic agents, always prefer `--wait --json`.
 
 ### Manual handoff (Copy feedback & Export JSON)
 
@@ -149,11 +149,11 @@ In local mode, click **Edit** in the document toolbar (or click the edit icon on
 - **Visual editor (default):** Uses a block-aware rich text editor (Tiptap) with a formatting toolbar (**Bold**, **Italic**, **Strike**, **Heading**, **Paragraph**, **List**) for standard prose blocks (headings, paragraphs, blockquotes, and ordinary lists).
 - **Protected rich blocks:** Blocks containing images, `.steps.json` walkthroughs, videos, `.mmd` links, `"include"` links, fenced code blocks, task lists, reference links, footnotes, or HTML-like tokens are rendered in place as read-only protected blocks during visual editing so formatting round-trips cannot accidentally corrupt specialized Markdown syntax.
 - **Markdown source fallback:** Click **Markdown source** in the editor header at any time to switch to the full CodeMirror 6 Markdown editor for raw edits (including tables, code fences, links, and rich embeds), and click **Visual editor** to switch back.
-- **Atomic saves:** Click **Save changes** to write back to the original file on disk. Proposal Review:
+- **Atomic saves:** Click **Save changes** to write back to the original file on disk. Inkthread:
   - Preserves UTF-8 BOM, CRLF vs. LF line endings, and POSIX file permissions.
   - Writes to a sibling temporary file, calls `fsync`, stores the previous file bytes in the private SQLite `local_recovery` table, verifies the file on disk has not changed, and atomically renames into place.
   - Enforces a 2 MiB maximum Markdown document size.
-- **Concurrent edit protection:** Proposal Review polls disk every 1.5 seconds (and on window focus).
+- **Concurrent edit protection:** Inkthread polls disk every 1.5 seconds (and on window focus).
   - If your buffer is clean and an agent or external editor saves the file, the reader reloads automatically while keeping your scroll position at the current heading, and reanchors existing notes.
   - If you have unsaved changes when the file changes on disk, saves are rejected (`409`) and an inline conflict banner shows the **Current disk contents** so you can merge changes in the editor and click **Use current revision as base** before saving.
 
@@ -161,10 +161,10 @@ In local mode, click **Edit** in the document toolbar (or click the edit icon on
 
 ## Reanchoring across edits
 
-Whenever the file changes on disk, Proposal Review automatically reanchors existing local notes:
+Whenever the file changes on disk, Inkthread automatically reanchors existing local notes:
 1. If a referenced asset changed bytes (digest mismatch), notes targeting that asset are marked **Outdated**.
 2. Whole-file notes and notes whose source file digest did not change stay valid as-is.
-3. For text notes, Proposal Review checks the exact line range first, then looks for a unique contextual match (matching `prefix` and/or `suffix`) in the document, then a unique match of `quote`.
+3. For text notes, Inkthread checks the exact line range first, then looks for a unique contextual match (matching `prefix` and/or `suffix`) in the document, then a unique match of `quote`.
 4. If the quote was edited or became ambiguous, the thread is kept intact and flagged **Outdated** rather than silently moved to the wrong line.
 
 ---
@@ -173,9 +173,9 @@ Whenever the file changes on disk, Proposal Review automatically reanchors exist
 
 By default, local notes and pre-save recovery snapshots are stored in a private SQLite database outside your repository:
 
-- **macOS:** `~/Library/Application Support/proposal-review/reviews.sqlite3`
-- **Linux / other:** `${XDG_DATA_HOME:-~/.local/share}/proposal-review/reviews.sqlite3`
-- **Custom path:** set `PROPOSAL_REVIEW_DB=/path/to/file.sqlite3`
+- **macOS:** `~/Library/Application Support/inkthread/reviews.sqlite3`
+- **Linux / other:** `${XDG_DATA_HOME:-~/.local/share}/inkthread/reviews.sqlite3`
+- **Custom path:** set `INKTHREAD_DB=/path/to/file.sqlite3`
 
 The directory is created with mode `0700` and the database file with mode `0600`. Records are keyed by `(workspace_root, entry_relative_path)`:
 - `local_threads` stores notes, replies, resolution state, and target metadata.
@@ -185,7 +185,7 @@ The directory is created with mode `0700` and the database file with mode `0600`
 
 ## Local security boundaries
 
-Even on your own machine, Proposal Review isolates the open document:
+Even on your own machine, Inkthread isolates the open document:
 - **Loopback only:** Binds exclusively to `127.0.0.1` on an ephemeral port.
 - **One-time launch secret:** The initial URL carries `/?session=<uuid>`, which is accepted exactly once and exchanged via HTTP `303` redirect for an `HttpOnly; SameSite=Strict` session cookie. Keep the printed launch URL private.
 - **CSRF & Host checks:** Every request must match the exact expected `Host` header; every `POST` mutation requires matching `Origin`, `X-Review: 1`, and `Content-Type: application/json`.

@@ -148,9 +148,11 @@ describe("github-protocol comment body formatting and anchor parsing", () => {
       uuid: "74ac7ba8-0680-46fa-86e2-b2967404d7d1",
     });
 
-    expect(formatted).toContain("<!-- proposal-review:v1:");
+    expect(formatted).toContain("<!-- inkthread:v1:");
     expect(formatted).toContain("step `retry`");
-    expect(formatted).toContain("region [0.63, 0.2, 0.35, 0.6]");
+    expect(formatted).toContain(
+      "circled region: top-center (x 28%–98% from left, y 0%–80% from top)",
+    );
 
     const parsed = parseCommentBody({
       rawBody: formatted,
@@ -167,6 +169,41 @@ describe("github-protocol comment body formatting and anchor parsing", () => {
     expect(parsed.target.asset).toBe("examples/retry.svg");
     expect(parsed.target.region).toEqual([0.63, 0.2, 0.35, 0.6]);
     expect(parsed.target.step).toBe("retry");
+
+    // Legacy proposal-review:v1 markers remain readable for existing PR threads
+    const legacyFormatted = formatted.replace("<!-- inkthread:v1:", "<!-- proposal-review:v1:");
+    const legacyParsed = parseCommentBody({
+      rawBody: legacyFormatted,
+      repoFullName: "engineering/jobs",
+      nativePath: "examples/retries.md",
+      nativeStartLine: 9,
+      nativeEndLine: 9,
+    });
+    expect(legacyParsed.hasValidAnchor).toBe(true);
+    expect(legacyParsed.target.region).toEqual([0.63, 0.2, 0.35, 0.6]);
+  });
+
+  test("formats figure regions with human-readable position and percentage spans", () => {
+    const formatted = formatCommentBody({
+      owner: "engineering",
+      repo: "jobs",
+      revision: SHA_A,
+      target: {
+        path: "examples/export-policy.md",
+        start: 13,
+        end: 13,
+        quote: "A missed heartbeat leads to lease replacement and one retry",
+        asset: "examples/retry.svg",
+        region: [0.8734, 0.5164, 0.1051, 0.3822],
+      },
+      body: "Check the retry box.",
+      scope: "line",
+      githubWebOrigin: "https://github.com",
+      uuid: "44444444-4444-4444-8444-444444444444",
+    });
+    expect(formatted).toContain(
+      "circled region: middle-right (x 77%–98% from left, y 13%–90% from top)",
+    );
   });
 
   test("bounds oversized selection metadata to <= 8 KiB with sha256 digest", () => {
@@ -187,7 +224,7 @@ describe("github-protocol comment body formatting and anchor parsing", () => {
       uuid: "11111111-1111-4111-8111-111111111111",
     });
 
-    const marker = /<!--\s*proposal-review:v1:[A-Za-z0-9+/=]+\s*-->/.exec(formatted);
+    const marker = /<!--\s*inkthread:v1:[A-Za-z0-9+/=]+\s*-->/.exec(formatted);
     expect(marker).not.toBeNull();
     expect(Buffer.byteLength(marker![0], "utf8")).toBeLessThanOrEqual(8192);
 

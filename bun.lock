@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "proposal-review",
+      "name": "inkthread",
       "dependencies": {
         "remark-gfm": "^4.0.1",
         "remark-parse": "^11.0.0",

@@ -1,6 +1,6 @@
 # Rich Markdown authoring
 
-Proposal Review is designed around a simple contract: **keep one plain UTF-8 GitHub Flavored Markdown file plus relative assets in your repository.** No front matter, no MDX, no build step, and no separate publishing pipeline. Everything you add enhances the experience inside Proposal Review while degrading cleanly to ordinary Markdown on GitHub.
+Inkthread is designed around a simple contract: **keep one plain UTF-8 GitHub Flavored Markdown file plus relative assets in your repository.** No front matter, no MDX, no build step, and no separate publishing pipeline. Everything you add enhances the experience inside Inkthread while degrading cleanly to ordinary Markdown on GitHub.
 
 See [`examples/retries.md`](../examples/retries.md) for a complete working example.
 
@@ -19,7 +19,7 @@ See [`examples/retries.md`](../examples/retries.md) for a complete working examp
 
 ## Standard Markdown (GFM)
 
-Proposal Review parses GitHub Flavored Markdown via `unified`, `remark-parse`, and `remark-gfm`, including:
+Inkthread parses GitHub Flavored Markdown via `unified`, `remark-parse`, and `remark-gfm`, including:
 - Headings (`h1`–`h6`, automatically populated in the left-hand outline)
 - Emphasis, strikethrough, inline code, links, autolinks, blockquotes
 - Ordered, unordered, and task lists
@@ -44,7 +44,7 @@ Use standard Markdown image syntax with a relative path:
 | `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif` | `image/*` | 16 MiB | 10 MiB |
 | `.svg` | `image/svg+xml` | 16 MiB | 5 MiB |
 
-### What Proposal Review adds
+### What Inkthread adds
 - Displays alt text as a figure caption.
 - **Zoom / Reset zoom** control for detailed diagrams.
 - **Comment on figure** (anchors to the image embed line + asset SHA-256 digest).
@@ -52,7 +52,7 @@ Use standard Markdown image syntax with a relative path:
 - **Mark region** — drag an ellipse across the image, or enter normalized percentage values (**Center X**, **Center Y**, **Radius X**, **Radius Y**) using the keyboard. Coordinates are stored as `[centerX, centerY, radiusX, radiusY]` fractions in `[0, 1]`.
 
 ### SVG security validation
-SVGs are rendered strictly inside `<img>` elements (never inline DOM) and served with a sandboxed CSP (`default-src 'none'; sandbox`). Before serving, Proposal Review rejects SVGs containing:
+SVGs are rendered strictly inside `<img>` elements (never inline DOM) and served with a sandboxed CSP (`default-src 'none'; sandbox`). Before serving, Inkthread rejects SVGs containing:
 - `<script>` or `<foreignObject>` elements
 - Inline event handler attributes (`on*=`)
 - `javascript:`, `vbscript:`, or `data:text/html` URIs
@@ -110,7 +110,7 @@ Example from [`examples/retry.steps.json`](../examples/retry.steps.json):
   - `rect`: `[left, top, width, height]` as numbers in `[0, 1]`, where `width > 0`, `height > 0`, `left + width <= 1`, and `top + height <= 1`.
 - Manifest file size limit: 64 KiB in the reader (128 KiB local / 2 MiB hosted server cap).
 
-### What Proposal Review adds
+### What Inkthread adds
 - Renders the image with a focus highlight ring at the active step's `rect`.
 - Provides **Previous**, **Next**, a step slider (`1 / N`), and **Play / Pause** (advances every 1.8 seconds).
 - **Comment on step** captures the step `id`, `label`, and manifest digest. Selecting the thread later jumps straight back to that step.
@@ -155,7 +155,7 @@ Mermaid runs with `securityLevel: "stricter"` and enforces:
   - Raw HTML tags (`<`)
   - `href=`, `src=`, `url(...)`, `icon:`, `img:`
 
-If a diagram fails validation or rendering, Proposal Review shows a fallback message with the raw Mermaid source so nothing is lost.
+If a diagram fails validation or rendering, Inkthread shows a fallback message with the raw Mermaid source so nothing is lost.
 
 ### Diagram & element notes
 Reviewers can click **Comment on diagram** to comment on the whole diagram, or use the **Comment on element…** picker to attach a note to a specific rendered diagram label (parsed safely from the rendered SVG as inert XML, up to 250 labels, with duplicate labels disambiguated as `Label (#N)`). Whole-diagram comments record the source or asset SHA-256 digest; linked `.mmd` element comments also record the asset path and digest.
@@ -174,9 +174,9 @@ Link to a relative `.mp4` or `.webm` file with an ordinary Markdown link:
 ```
 
 ### Captions
-Place a WebVTT captions file with the **same stem** next to the video (for example `media/failover.vtt` beside `media/failover.mp4`). Proposal Review checks for the `.vtt` file automatically and attaches a `<track kind="captions">` element when present.
+Place a WebVTT captions file with the **same stem** next to the video (for example `media/failover.vtt` beside `media/failover.mp4`). Inkthread checks for the `.vtt` file automatically and attaches a `<track kind="captions">` element when present.
 
-### What Proposal Review adds
+### What Inkthread adds
 - Inline HTML5 `<video>` player with byte-range (`Accept-Ranges: bytes` / `206 Partial Content`) support in local mode.
 - **Comment at current time** pauses playback and records the exact timestamp in milliseconds (`target.time`). Clicking the resulting thread seeks and pauses the video at that timestamp.
 - Size limits: up to 128 MiB snapshot budget in local mode; up to 50 MiB per video in hosted GitHub mode.
@@ -211,7 +211,7 @@ On GitHub, `[Read the rollout checks](sections/rollout.md "include")` is a stand
 
 ## Intentionally excluded features
 
-To keep the review surface safe for private repositories and credentialed GitHub sessions, Proposal Review intentionally does **not** support:
+To keep the review surface safe for private repositories and credentialed GitHub sessions, Inkthread intentionally does **not** support:
 - Raw HTML execution inside Markdown
 - Remote images (`https://...`), external embeds, or iframes
 - MDX, inline JavaScript, or repository-supplied interactive widgets

@@ -38,7 +38,7 @@ interface PendingOAuthState {
   expiresAt: number;
 }
 
-export const SESSION_COOKIE_NAME = "pr_session";
+export const SESSION_COOKIE_NAME = "inkthread_session";
 const DEFAULT_SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_REDIRECTS = 2;
@@ -327,7 +327,7 @@ export async function ghFetch(
   while (true) {
     const headers = new Headers(init.headers);
     if (!headers.has("User-Agent")) {
-      headers.set("User-Agent", "proposal-review");
+      headers.set("User-Agent", "inkthread");
     }
 
     const res = await fetch(currentUrl.toString(), {

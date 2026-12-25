@@ -26,10 +26,16 @@ import {
   List,
   MessageSquare,
   MessageSquarePlus,
+  Moon,
   Pencil,
   RefreshCw,
+  Sun,
   X,
 } from "lucide-react";
+import {
+  formatRegionArea,
+  formatRegionDetail,
+} from "../src/region";
 import type { Review, Target, Thread } from "../src/types";
 import { Reader } from "./Reader";
 import "./app.css";
@@ -127,10 +133,30 @@ function shortRevision(revision: string) {
   return revision.slice(0, 8);
 }
 
+const THEME_KEY = "inkthread-theme";
+type Theme = "light" | "dark";
+
+function initialTheme(): Theme {
+  try {
+    const stored = localStorage.getItem(THEME_KEY);
+    if (stored === "light" || stored === "dark") return stored;
+  } catch {
+    // Ignore storage access failures.
+  }
+  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function applyTheme(theme: Theme) {
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.style.colorScheme = theme;
+}
+
+applyTheme(initialTheme());
+
 function targetLabel(target: Target) {
   if (target.step) return `Step ${target.step}`;
   if (target.time !== undefined) return `${(target.time / 1000).toFixed(1)} s`;
-  if (target.region) return "Figure region";
+  if (target.region) return `Circled region (${formatRegionArea(target.region)})`;
   if (target.asset) return fileName(target.asset);
   if (target.start < 1) return target.path ? "File comment" : "PR conversation";
   return target.start === target.end
@@ -143,6 +169,7 @@ function readLocation() {
 }
 
 function App() {
+  const [theme, setTheme] = useState<Theme>(initialTheme);
   const [file, setFile] = useState(readLocation);
   const [review, setReview] = useState<Review>();
   const [problem, setProblem] = useState("");
@@ -159,7 +186,7 @@ function App() {
     if (!route) return undefined;
     try {
       const saved = sessionStorage.getItem(
-        `proposal-draft:${location.pathname}`,
+        `inkthread-draft:${location.pathname}`,
       );
       return saved ? JSON.parse(saved) : undefined;
     } catch {
@@ -367,9 +394,18 @@ function App() {
   }, [headings]);
 
   useEffect(() => {
+    applyTheme(theme);
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      // Ignore storage access failures.
+    }
+  }, [theme]);
+
+  useEffect(() => {
     if (route) {
       try {
-        const key = `proposal-draft:${location.pathname}`;
+        const key = `inkthread-draft:${location.pathname}`;
         if (draft?.body) sessionStorage.setItem(key, JSON.stringify(draft));
         else sessionStorage.removeItem(key);
       } catch {
@@ -547,7 +583,7 @@ function App() {
           ? `   Asset: ${JSON.stringify(thread.target.asset)}\n`
           : "") +
         (thread.target.region
-          ? `   Ellipse (fractional center x, y, radii x, y): ${JSON.stringify(thread.target.region)}\n`
+          ? `   Circled region: ${formatRegionDetail(thread.target.region)}\n`
           : "") +
         (thread.target.quote
           ? `   Quote: ${JSON.stringify(thread.target.quote)}\n`
@@ -643,7 +679,7 @@ function App() {
     setMutation(action);
     try {
       await request(endpoint(action), {});
-      setFinished(action === "done" ? "Review complete" : "Review closed");
+      setFinished(action === "done" ? "done" : "close");
     } catch (error) {
       setToast(localError(error));
       setMutation("");
@@ -652,8 +688,12 @@ function App() {
   if (finished)
     return (
       <main className="end-review">
-        <h1>{finished}</h1>
-        <p>The local server has stopped. You can close this tab.</p>
+        <h1>{finished === "done" ? "Feedback sent" : "Session exited"}</h1>
+        <p>
+          {finished === "done"
+            ? "Your edits and notes have been returned and the local server has stopped. You can close this tab."
+            : "The local server has stopped without requesting revisions. You can close this tab."}
+        </p>
       </main>
     );
   const renderReview =
@@ -668,7 +708,7 @@ function App() {
           <span className="brand-icon">
             <BookOpen size={18} strokeWidth={2.2} />
           </span>
-          <span>Proposal Review</span>
+          <span>Inkthread</span>
         </div>
         {review && (
           <nav className="breadcrumbs" aria-label="Current document">
@@ -710,19 +750,34 @@ function App() {
               <button
                 className="button primary"
                 disabled={!!mutation}
+                title="Send your edits and notes to the agent and stop the local server"
                 onClick={() => finish("done")}
               >
-                Done
+                Send Feedback
               </button>
               <button
                 className="button"
                 disabled={!!mutation}
+                title="Stop the local server without requesting revisions"
                 onClick={() => finish("close")}
               >
-                Close
+                Exit
               </button>
             </>
           )}
+          <button
+            className="icon-button"
+            type="button"
+            aria-label={
+              theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+            }
+            title={
+              theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+            }
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          >
+            {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
           {review?.url && (
             <a
               className="button subtle github-link"
@@ -1082,6 +1137,7 @@ function App() {
                     <Editor
                       key={buffer.revision + String(visual)}
                       visual={visual}
+                      theme={theme}
                       review={review}
                       assetUrl={(path) =>
                         endpoint("asset", review.path, {
@@ -1108,6 +1164,7 @@ function App() {
               <div hidden={editing} ref={content} className="document-content">
                 <Reader
                   review={renderReview}
+                  theme={theme}
                   onOpen={openFile}
                   onTarget={compose}
                   onEdit={

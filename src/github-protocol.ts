@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { formatRegionDescription } from "./region.ts";
 import type { Target } from "./types.ts";
 
 export interface HunkRange {
@@ -19,9 +20,9 @@ export interface AnchorEnvelope {
 
 const MAX_MARKER_BYTES = 8 * 1024; // 8 KiB per protocol.md
 const MAX_VISIBLE_QUOTE_CHARS = 500;
-const MARKER_PREFIX = "<!-- proposal-review:v1:";
+const MARKER_PREFIX = "<!-- inkthread:v1:";
 const MARKER_SUFFIX = " -->";
-const MARKER_RE = /<!--\s*proposal-review:v1:([A-Za-z0-9+/=]+)\s*-->/;
+const MARKER_RE = /<!--\s*(?:inkthread|proposal-review):v1:([A-Za-z0-9+/=]+)\s*-->/;
 const SHA_RE = /^[0-9a-fA-F]{40}$/;
 
 const ASSET_MIME_MAP: Record<string, { mime: string; maxBytes: number }> = {
@@ -435,8 +436,7 @@ export function formatCommentBody(params: {
   if (target.asset) headerBits.push(`asset \`${target.asset}\``);
   if (target.step) headerBits.push(`step \`${target.step}\``);
   if (target.region) {
-    const coords = target.region.map((n) => Number(n.toFixed(4))).join(", ");
-    headerBits.push(`region [${coords}]`);
+    headerBits.push(`circled region: ${formatRegionDescription(target.region)}`);
   }
   if (typeof target.time === "number") {
     headerBits.push(`time ${Number((target.time / 1000).toFixed(3))}s`);

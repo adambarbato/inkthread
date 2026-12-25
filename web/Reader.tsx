@@ -22,6 +22,7 @@ interface ReaderProps {
   onOpen: (path: string) => void;
   onEdit?: (line: number) => void;
   active?: Target;
+  theme?: "light" | "dark";
 }
 
 const imagePattern = /\.(?:png|jpe?g|webp|gif|svg)$/i;
@@ -404,6 +405,7 @@ interface DocumentProps {
   onEdit?: ReaderProps["onEdit"];
   onTarget: ReaderProps["onTarget"];
   active?: Target;
+  theme?: "light" | "dark";
 }
 
 function mediaTarget(
@@ -918,6 +920,7 @@ function Video({
 
 let diagramNumber = 0;
 let mermaidEngine: Promise<(typeof import("mermaid"))["default"]> | undefined;
+let mermaidRenderQueue: Promise<unknown> = Promise.resolve();
 
 // Inspect inert XML only. The untrusted document never enters the page.
 function diagramLabels(svg: string) {
@@ -995,11 +998,13 @@ function Diagram({
   base,
   onTarget,
   url,
+  theme = "light",
 }: {
   source: string;
   base: Target;
   onTarget: ReaderProps["onTarget"];
   url?: string;
+  theme?: "light" | "dark";
 }) {
   const [labels, setLabels] = useState<string[]>([]);
   const [image, setImage] = useState<string>();
@@ -1020,34 +1025,36 @@ function Diagram({
       setError(true);
       return;
     }
-    mermaidEngine ??= import("mermaid").then(({ default: mermaid }) => {
-      mermaid.initialize({
+    mermaidEngine ??= import("mermaid").then(({ default: mermaid }) => mermaid);
+    const timer = window.setTimeout(() => {
+      if (live) setError(true);
+    }, 5000);
+    const runRender = async () => {
+      const engine = await mermaidEngine!;
+      if (!live) return;
+      engine.initialize({
         startOnLoad: false,
         securityLevel: "stricter",
         maxTextSize: 20_000,
         maxEdges: 250,
         suppressErrorRendering: true,
+        theme: theme === "dark" ? "dark" : "default",
       });
-      return mermaid;
-    });
-    const timer = window.setTimeout(() => {
-      if (live) setError(true);
-    }, 5000);
-    void mermaidEngine
-      .then(async (engine) => {
-        if (!live) return;
-        const result = await engine.render(
-          `review-diagram-${diagramNumber++}`,
-          diagram,
-        );
-        if (!live) return;
-        objectUrl = URL.createObjectURL(
-          new Blob([result.svg], { type: "image/svg+xml" }),
-        );
-        setLabels(diagramLabels(result.svg));
-        setImage(objectUrl);
-        setError(false);
-      })
+      const result = await engine.render(
+        `review-diagram-${diagramNumber++}`,
+        diagram,
+      );
+      if (!live) return;
+      objectUrl = URL.createObjectURL(
+        new Blob([result.svg], { type: "image/svg+xml" }),
+      );
+      setLabels(diagramLabels(result.svg));
+      setImage(objectUrl);
+      setError(false);
+    };
+    const job = mermaidRenderQueue.then(runRender, runRender);
+    mermaidRenderQueue = job.catch(() => undefined);
+    void job
       .catch(() => {
         if (live) setError(true);
       })
@@ -1057,7 +1064,7 @@ function Diagram({
       window.clearTimeout(timer);
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [source]);
+  }, [source, theme]);
 
   return (
     <span className="reader-media reader-diagram" data-asset={base.asset}>
@@ -1100,15 +1107,23 @@ function LinkedDiagram({
   base,
   onTarget,
   label,
+  theme,
 }: {
   url: string;
   base: Target;
   onTarget: ReaderProps["onTarget"];
   label: ReactNode;
+  theme?: "light" | "dark";
 }) {
   const result = useRemoteText(url, 24 * 1024);
   return result && "text" in result ? (
-    <Diagram source={result.text} base={base} onTarget={onTarget} url={url} />
+    <Diagram
+      source={result.text}
+      base={base}
+      onTarget={onTarget}
+      url={url}
+      theme={theme}
+    />
   ) : (
     <span className="reader-media reader-media-status" data-asset={base.asset}>
       <a href={url} download>
@@ -1294,6 +1309,7 @@ const components: Components = {
           label={children}
           base={base}
           onTarget={onTarget}
+          theme={props.theme}
         />
       );
     return (
@@ -1319,7 +1335,7 @@ const components: Components = {
     );
   },
   pre({ node, children, ...attributes }) {
-    const { path, onTarget } = useDocumentContext();
+    const { path, onTarget, theme } = useDocumentContext();
     const code = node?.children.find(
       (child): child is Element =>
         child.type === "element" && child.tagName === "code",
@@ -1338,6 +1354,7 @@ const components: Components = {
             source={nodeText(code)}
             base={mediaTarget(path, node?.position, "Mermaid diagram")}
             onTarget={onTarget}
+            theme={theme}
           />
         </div>
       );
@@ -1553,11 +1570,12 @@ export function Reader({
   onOpen,
   onEdit,
   active,
+  theme = "light",
 }: ReaderProps) {
   const { path, revision, source } = review;
   const graph = useMemo(() => graphFor(path), [path, revision]);
   return (
-    <div className="proposal-reader" key={`${path}:${revision}`}>
+    <div className="inkthread-reader" key={`${path}:${revision}`}>
       <MarkdownDocument
         path={path}
         source={source}
@@ -1565,6 +1583,7 @@ export function Reader({
         graph={graph}
         assetUrl={assetUrl}
         active={active}
+        theme={theme}
         onTarget={onTarget}
         onOpen={onOpen}
         onEdit={onEdit}

@@ -57,7 +57,7 @@ function jsonRes(body: unknown, status = 200, headers?: Record<string, string>):
   });
 }
 
-function extractCookieValue(res: Response, name = "pr_session"): string | null {
+function extractCookieValue(res: Response, name = "inkthread_session"): string | null {
   const setCookie = res.headers.get("set-cookie");
   if (!setCookie) return null;
   const m = new RegExp(`(?:^|;\\s*)${name}=([^;]*)`).exec(setCookie);
@@ -112,7 +112,7 @@ async function signIn(
   const cbRes = (await handler(
     new Request(
       `${ORIGIN}/auth/callback?code=good-code&state=${encodeURIComponent(state)}`,
-      { headers: { Cookie: `pr_session=${preCookie}` } },
+      { headers: { Cookie: `inkthread_session=${preCookie}` } },
     ),
   ))!;
   globalThis.fetch = prevFetch;
@@ -238,7 +238,7 @@ describe("OAuth, session rotation, logout, and isolation", () => {
     });
     const badSessionCb = (await handler(
       new Request(`${ORIGIN}/auth/callback?code=abc&state=${encodeURIComponent(state)}`, {
-        headers: { Cookie: "pr_session=wrong-browser-cookie" },
+        headers: { Cookie: "inkthread_session=wrong-browser-cookie" },
       }),
     ))!;
     expect(badSessionCb.status).toBe(403);
@@ -247,7 +247,7 @@ describe("OAuth, session rotation, logout, and isolation", () => {
     // Replaying the same state even with the original cookie fails (strictly one-time)
     const replayCb = (await handler(
       new Request(`${ORIGIN}/auth/callback?code=abc&state=${encodeURIComponent(state)}`, {
-        headers: { Cookie: `pr_session=${preCookie}` },
+        headers: { Cookie: `inkthread_session=${preCookie}` },
       }),
     ))!;
     expect(replayCb.status).toBe(403);
@@ -311,7 +311,7 @@ describe("OAuth, session rotation, logout, and isolation", () => {
 
     const aliceRes = (await handler(
       new Request(`${ORIGIN}/api/review?owner=engineering&repo=jobs&pr=42`, {
-        headers: { Cookie: `pr_session=${aliceCookie}` },
+        headers: { Cookie: `inkthread_session=${aliceCookie}` },
       }),
     ))!;
     expect(aliceRes.status).toBe(200);
@@ -321,7 +321,7 @@ describe("OAuth, session rotation, logout, and isolation", () => {
     // Bob's upstream 401 clears Bob's session and offers sign-in, without affecting Alice
     const bobRes = (await handler(
       new Request(`${ORIGIN}/api/review?owner=engineering&repo=jobs&pr=42`, {
-        headers: { Cookie: `pr_session=${bobCookie}` },
+        headers: { Cookie: `inkthread_session=${bobCookie}` },
       }),
     ))!;
     expect(bobRes.status).toBe(401);
@@ -335,7 +335,7 @@ describe("OAuth, session rotation, logout, and isolation", () => {
       (await handler(
         new Request(`${ORIGIN}/auth/logout`, {
           method: "POST",
-          headers: { Origin: ORIGIN, Cookie: `pr_session=${aliceCookie}` },
+          headers: { Origin: ORIGIN, Cookie: `inkthread_session=${aliceCookie}` },
         }),
       ))!.status,
     ).toBe(403);
@@ -346,7 +346,7 @@ describe("OAuth, session rotation, logout, and isolation", () => {
         headers: {
           Origin: ORIGIN,
           "X-Review": "1",
-          Cookie: `pr_session=${aliceCookie}`,
+          Cookie: `inkthread_session=${aliceCookie}`,
         },
       }),
     ))!;
@@ -357,7 +357,7 @@ describe("OAuth, session rotation, logout, and isolation", () => {
     // Alice's cookie is now invalid
     const afterLogout = (await handler(
       new Request(`${ORIGIN}/api/review?owner=engineering&repo=jobs&pr=42`, {
-        headers: { Cookie: `pr_session=${aliceCookie}` },
+        headers: { Cookie: `inkthread_session=${aliceCookie}` },
       }),
     ))!;
     expect(afterLogout.status).toBe(401);
@@ -383,7 +383,7 @@ describe("OAuth, session rotation, logout, and isolation", () => {
 
     const res = (await handler(
       new Request(`${ORIGIN}/api/review?owner=engineering&repo=jobs&pr=42`, {
-        headers: { Cookie: `pr_session=${cookie}` },
+        headers: { Cookie: `inkthread_session=${cookie}` },
       }),
     ))!;
     expect(res.status).toBe(502);
@@ -462,7 +462,7 @@ describe("PR snapshot reads, pagination, GHES fallbacks, and github.com support"
 
     const res = (await handler(
       new Request(`${ORIGIN}/api/review?owner=upstream&repo=docs&pr=7`, {
-        headers: { Cookie: `pr_session=${cookie}` },
+        headers: { Cookie: `inkthread_session=${cookie}` },
       }),
     ))!;
     expect(res.status).toBe(200);
@@ -644,7 +644,7 @@ describe("PR snapshot reads, pagination, GHES fallbacks, and github.com support"
 
     const res = (await handler(
       new Request(`${ORIGIN}/api/review?owner=engineering&repo=jobs&pr=42`, {
-        headers: { Cookie: `pr_session=${cookie}` },
+        headers: { Cookie: `inkthread_session=${cookie}` },
       }),
     ))!;
     expect(res.status).toBe(200);
@@ -742,7 +742,7 @@ describe("PR snapshot reads, pagination, GHES fallbacks, and github.com support"
 
     const minRes = (await handler(
       new Request(`${ORIGIN}/api/review?owner=engineering&repo=jobs&pr=42`, {
-        headers: { Cookie: `pr_session=${cookie}` },
+        headers: { Cookie: `inkthread_session=${cookie}` },
       }),
     ))!;
     expect(minRes.status).toBe(200);
@@ -788,7 +788,7 @@ describe("PR snapshot reads, pagination, GHES fallbacks, and github.com support"
 
     const restRes = (await handler(
       new Request(`${ORIGIN}/api/review?owner=engineering&repo=jobs&pr=42`, {
-        headers: { Cookie: `pr_session=${cookie}` },
+        headers: { Cookie: `inkthread_session=${cookie}` },
       }),
     ))!;
     expect(restRes.status).toBe(200);
@@ -851,7 +851,7 @@ describe("Assets (/api/asset)", () => {
     const okRes = (await handler(
       new Request(
         `${ORIGIN}/api/asset?owner=engineering&repo=jobs&pr=42&path=examples/retry.svg&revision=${SHA_1}`,
-        { headers: { Cookie: `pr_session=${cookie}` } },
+        { headers: { Cookie: `inkthread_session=${cookie}` } },
       ),
     ))!;
     expect(okRes.status).toBe(200);
@@ -865,7 +865,7 @@ describe("Assets (/api/asset)", () => {
     const branchRes = (await handler(
       new Request(
         `${ORIGIN}/api/asset?owner=engineering&repo=jobs&pr=42&path=examples/retry.svg&revision=main`,
-        { headers: { Cookie: `pr_session=${cookie}` } },
+        { headers: { Cookie: `inkthread_session=${cookie}` } },
       ),
     ))!;
     expect(branchRes.status).toBe(400);
@@ -874,7 +874,7 @@ describe("Assets (/api/asset)", () => {
     const travRes = (await handler(
       new Request(
         `${ORIGIN}/api/asset?owner=engineering&repo=jobs&pr=42&path=../secret.svg&revision=${SHA_1}`,
-        { headers: { Cookie: `pr_session=${cookie}` } },
+        { headers: { Cookie: `inkthread_session=${cookie}` } },
       ),
     ))!;
     expect(travRes.status).toBe(400);
@@ -883,7 +883,7 @@ describe("Assets (/api/asset)", () => {
     const htmlRes = (await handler(
       new Request(
         `${ORIGIN}/api/asset?owner=engineering&repo=jobs&pr=42&path=examples/page.html&revision=${SHA_1}`,
-        { headers: { Cookie: `pr_session=${cookie}` } },
+        { headers: { Cookie: `inkthread_session=${cookie}` } },
       ),
     ))!;
     expect(htmlRes.status).toBe(415);
@@ -892,7 +892,7 @@ describe("Assets (/api/asset)", () => {
     const evilSvgRes = (await handler(
       new Request(
         `${ORIGIN}/api/asset?owner=engineering&repo=jobs&pr=42&path=examples/evil.svg&revision=${SHA_1}`,
-        { headers: { Cookie: `pr_session=${cookie}` } },
+        { headers: { Cookie: `inkthread_session=${cookie}` } },
       ),
     ))!;
     expect(evilSvgRes.status).toBe(422);
@@ -901,7 +901,7 @@ describe("Assets (/api/asset)", () => {
     const symRes = (await handler(
       new Request(
         `${ORIGIN}/api/asset?owner=engineering&repo=jobs&pr=42&path=examples/link.png&revision=${SHA_1}`,
-        { headers: { Cookie: `pr_session=${cookie}` } },
+        { headers: { Cookie: `inkthread_session=${cookie}` } },
       ),
     ))!;
     expect(symRes.status).toBe(400);
@@ -948,7 +948,7 @@ describe("Assets (/api/asset)", () => {
     const videoRes = (await handler(
       new Request(
         `${ORIGIN}/api/asset?owner=engineering&repo=jobs&path=media/demo.mp4&revision=${SHA_1}`,
-        { headers: { Cookie: `pr_session=${cookie}` } },
+        { headers: { Cookie: `inkthread_session=${cookie}` } },
       ),
     ))!;
     expect(videoRes.status).toBe(200);
@@ -958,7 +958,7 @@ describe("Assets (/api/asset)", () => {
     const hugeRes = (await handler(
       new Request(
         `${ORIGIN}/api/asset?owner=engineering&repo=jobs&path=media/huge.png&revision=${SHA_1}`,
-        { headers: { Cookie: `pr_session=${cookie}` } },
+        { headers: { Cookie: `inkthread_session=${cookie}` } },
       ),
     ))!;
     expect(hugeRes.status).toBe(413);
@@ -1050,7 +1050,7 @@ describe("Renamed files, asset-only PRs, and locked/archived repos", () => {
 
     const renRes = (await handler(
       new Request(`${ORIGIN}/api/review?owner=engineering&repo=jobs&pr=50`, {
-        headers: { Cookie: `pr_session=${cookie}` },
+        headers: { Cookie: `inkthread_session=${cookie}` },
       }),
     ))!;
     expect(renRes.status).toBe(200);
@@ -1064,7 +1064,7 @@ describe("Renamed files, asset-only PRs, and locked/archived repos", () => {
     // Explicit file param can open an unchanged doc and preserves CRLF
     const unchangedRes = (await handler(
       new Request(`${ORIGIN}/api/review?owner=engineering&repo=jobs&pr=50&file=docs/unchanged.md`, {
-        headers: { Cookie: `pr_session=${cookie}` },
+        headers: { Cookie: `inkthread_session=${cookie}` },
       }),
     ))!;
     expect(unchangedRes.status).toBe(200);
@@ -1091,7 +1091,7 @@ describe("Native thread writes, placement validation, timeout reconciliation, re
       (await handler(
         new Request(`${ORIGIN}/api/create?owner=engineering&repo=jobs&pr=42`, {
           method: "GET",
-          headers: { Cookie: `pr_session=${cookie}` },
+          headers: { Cookie: `inkthread_session=${cookie}` },
         }),
       ))!.status,
     ).toBe(405);
@@ -1103,7 +1103,7 @@ describe("Native thread writes, placement validation, timeout reconciliation, re
             Origin: "https://evil.example",
             "X-Review": "1",
             "Content-Type": "application/json",
-            Cookie: `pr_session=${cookie}`,
+            Cookie: `inkthread_session=${cookie}`,
           },
           body: "{}",
         }),
@@ -1116,7 +1116,7 @@ describe("Native thread writes, placement validation, timeout reconciliation, re
           headers: {
             Origin: ORIGIN,
             "Content-Type": "application/json",
-            Cookie: `pr_session=${cookie}`,
+            Cookie: `inkthread_session=${cookie}`,
           },
           body: "{}",
         }),
@@ -1180,7 +1180,7 @@ describe("Native thread writes, placement validation, timeout reconciliation, re
             Origin: ORIGIN,
             "X-Review": "1",
             "Content-Type": "application/json",
-            Cookie: `pr_session=${cookie}`,
+            Cookie: `inkthread_session=${cookie}`,
           },
           body: JSON.stringify(body),
         }),
@@ -1363,7 +1363,7 @@ describe("Native thread writes, placement validation, timeout reconciliation, re
             Origin: ORIGIN,
             "X-Review": "1",
             "Content-Type": "application/json",
-            Cookie: `pr_session=${cookie}`,
+            Cookie: `inkthread_session=${cookie}`,
           },
           body: JSON.stringify(payload),
         }),
@@ -1419,7 +1419,7 @@ describe("Native thread writes, placement validation, timeout reconciliation, re
 
     const rateRes = (await handler(
       new Request(`${ORIGIN}/api/review?owner=engineering&repo=jobs&pr=42`, {
-        headers: { Cookie: `pr_session=${cookie}` },
+        headers: { Cookie: `inkthread_session=${cookie}` },
       }),
     ))!;
     expect(rateRes.status).toBe(429);
@@ -1429,7 +1429,7 @@ describe("Native thread writes, placement validation, timeout reconciliation, re
 
     const permRes = (await handler(
       new Request(`${ORIGIN}/api/review?owner=engineering&repo=jobs&pr=42`, {
-        headers: { Cookie: `pr_session=${cookie}` },
+        headers: { Cookie: `inkthread_session=${cookie}` },
       }),
     ))!;
     expect(permRes.status).toBe(403);

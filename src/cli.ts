@@ -22,7 +22,7 @@ export async function run(args: string[]) {
   }
   if (args.includes("--help") || args.length === 0) {
     console.log(
-      "Usage: proposal-review [open] FILE.md [--wait] [--json] [--no-open]\n       proposal-review --demo [--no-open]\n       proposal-review serve  (see docs/github-server.md for configuration)",
+      "Usage: inkthread [open] FILE.md [--wait] [--json] [--no-open]\n       inkthread --demo [--no-open]\n       inkthread serve  (see docs/github-server.md for configuration)",
     );
     return;
   }
@@ -32,7 +32,7 @@ export async function run(args: string[]) {
     (x) => (!x.startsWith("--") && x !== "open") || x === "--demo",
   )[0];
   if (file === "--demo") {
-    const folder = mkdtempSync(join(tmpdir(), "proposal-review-"));
+    const folder = mkdtempSync(join(tmpdir(), "inkthread-"));
     cpSync(resolve(import.meta.dir, "../examples"), folder, {
       recursive: true,
     });
@@ -54,7 +54,11 @@ export async function run(args: string[]) {
         clientId: process.env.GITHUB_CLIENT_ID!,
         clientSecret: process.env.GITHUB_CLIENT_SECRET!,
       })
-    : localHandler(resolve(file!), secret, process.env.PROPOSAL_REVIEW_DB);
+    : localHandler(
+        resolve(file!),
+        secret,
+        process.env.INKTHREAD_DB ?? process.env.PROPOSAL_REVIEW_DB,
+      );
   const dist = resolve(import.meta.dir, "../dist");
   if (!(await Bun.file(dist + "/index.html").exists()))
     throw new Error("Missing frontend. Run bun run build.");

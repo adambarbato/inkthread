@@ -1,0 +1,16 @@
+.git
+.github
+node_modules
+dist
+deploy
+docs
+examples
+scripts
+skills
+tests
+*.tgz
+*.db*
+.env*
+.DS_Store
+playwright-report
+test-results
