@@ -1,9 +1,9 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Proposal Review · GHES sign-in</title>
+<title>Proposal Review · GitHub sign-in &amp; permissions</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font:14px/1.45 var(--font-sans,system-ui);color:var(--foreground,inherit)}
+*{box-sizing:border-box}body{margin:0;padding:24px;max-width:900px;font:14px/1.45 var(--font-sans,system-ui);color:var(--foreground,inherit)}
 section+section{margin-top:26px}h2{font-size:18px;letter-spacing:-.4px;margin:0 0 12px}h2 span{color:var(--muted-foreground,#768498);font-size:12px;margin-right:10px;font-family:monospace}
 .flow,.names,.seq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 18px}
 article{position:relative;padding:16px;background:var(--card,#f3f6f9);border:1px solid var(--border,#c7d0db);border-radius:var(--radius,10px);font-size:13px}
@@ -24,22 +24,22 @@ p{margin:9px 0;font-size:13px}
 @media(max-width:540px){.flow{display:flex;flex-direction:column;gap:18px}article+article:before{left:48%;top:-21px;transform:rotate(90deg)}article{padding:10px 16px}small{margin-top:3px}.msg{font-size:11px}.names b{font-size:12px}#result{gap:4px;font-size:12px}h2{font-size:16px}}
 </style>
 <section>
-<h2><span>01</span>One deployment inside the company network</h2>
+<h2><span>01</span>One shared deployment for GitHub.com or GHES</h2>
 <div class="flow">
-<article><b>Reviewer’s browser</b>Opens a link from the PR. Runs the Vite-built React reader.<small>Holds a session cookie</small></article>
-<article><b>Internal Bun service</b>Serves the reader over HTTPS and calls GHES for each reviewer.<small>Holds the app secret and user tokens</small></article>
-<article><b>GitHub Enterprise Server</b>Handles login, checks access and stores files and PR threads.<small>App installed on selected repos</small></article>
+<article><b>Reviewer’s browser</b>Opens a link from the PR. Runs the bundled Vite/React reader.<small>Holds an HttpOnly session cookie</small></article>
+<article><b>Proposal Review service</b>Serves the reader over HTTPS and calls GitHub on behalf of each reviewer.<small>Holds the app secret and in-memory user tokens</small></article>
+<article><b>GitHub.com or GHES</b>Handles login, checks access and stores files and PR threads.<small>GitHub App installed on selected repos</small></article>
 </div>
-<p>Only sign-in takes the browser directly to GHES. The reader requests private files and posts comments through Bun.</p>
+<p>Only OAuth sign-in takes the browser directly to GitHub. The reader requests private files and posts comments through the Proposal Review server.</p>
 </section>
 <section>
 <h2><span>02</span>First visit from a PR link</h2>
-<div class="names"><b>Browser</b><b>Bun service</b><b>GHES</b></div>
+<div class="names"><b>Browser</b><b>Bun service</b><b>GitHub / GHES</b></div>
 <div class="seq">
-<div class="msg">Open proposal</div>
-<div class="msg back">Redirect to GHES</div>
+<div class="msg">Open proposal link</div>
+<div class="msg back">Redirect to GitHub OAuth</div>
 <div class="msg wide"><span>Sign in if needed and authorize the app</span></div>
-<div class="msg wide back"><span>Redirect to callback with code + state</span></div>
+<div class="msg wide back"><span>Redirect to /auth/callback with code + state</span></div>
 <div class="msg">Deliver code + state</div>
 <div class="msg api">Verify state, exchange code</div>
 <div class="msg api back">User access token</div>
@@ -47,7 +47,7 @@ p{margin:9px 0;font-size:13px}
 <div class="msg api back">Permitted content</div>
 <div class="msg back">Session cookie + reader</div>
 </div>
-<p>Later visits with a valid session skip the authorization steps. The shared link carries no credentials.</p>
+<p>Later visits with a valid session skip the authorization steps. The shared PR link carries no credentials.</p>
 </section>
 <section>
 <h2><span>03</span>Who can post a comment?</h2>
@@ -57,10 +57,10 @@ p{margin:9px 0;font-size:13px}
 </section>
 <script>
 const cases=[
-['Can comment','Can comment','Can comment','GHES records the comment under the reviewer’s identity and can indicate which app submitted it.'],
+['Can comment','Can comment','Can comment','GitHub records the comment under the reviewer’s own identity and may indicate which app submitted it.'],
 ['No access','Can comment','No access','Forwarding a link grants no access to a private proposal.'],
 ['Can comment','Read only','Read only','The proposal opens, but the reader cannot publish a comment.'],
-['Can comment','Not installed','No access','The reviewer can still use GHES directly. An administrator must add this repository to the installation for the reader to work.']
+['Can comment','Not installed','No access','The reviewer can still use GitHub directly. An administrator must add this repository to the app installation for the reader to work.']
 ];
 const buttons=[...document.querySelectorAll('button')];
 function show(i){buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));document.querySelectorAll('#result span').forEach((s,j)=>{s.textContent=cases[i][j];s.parentElement.classList.toggle('off',s.textContent!=='Can comment')});document.querySelector('#detail').textContent=cases[i][3]}
