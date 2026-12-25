@@ -3,6 +3,7 @@ dist/
 *.tgz
 *.db*
 .env*
+!.env.example
 .DS_Store
 playwright-report/
 test-results/

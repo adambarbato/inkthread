@@ -1,4 +1,10 @@
-# Inkthread
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/inkthread-wordmark-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/inkthread-wordmark.svg" />
+    <img alt="Inkthread" src="docs/assets/inkthread-wordmark.svg" width="440" />
+  </picture>
+</p>
 
 **Write Markdown. Review the rendered proposal. Keep the conversation on GitHub.**
 
