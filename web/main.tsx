@@ -164,6 +164,103 @@ function targetLabel(target: Target) {
     : `Lines ${target.start}–${target.end}`;
 }
 
+function InkthreadMark({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="56 20 98 88"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M 67 74 C 77 69, 86 70, 96 73.5 C 106 77, 115 76.5, 125 73 L 125 93 C 125 95.8 122.8 98 120 98 L 72 98 C 69.2 98 67 95.8 67 93 Z"
+        fill="var(--brand-fill)"
+      />
+      <rect
+        x="75"
+        y="42"
+        width="42"
+        height="10"
+        rx="4"
+        stroke="var(--brand-ink)"
+        strokeWidth="4"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M 80 52 L 80 56.5 C 80 59.5 78.3 62.2 75.5 63.4 L 66.5 67.2 C 62.5 68.9 60 72.8 60 77.1 L 60 94 C 60 100.1 64.9 105 71 105 L 121 105 C 127.1 105 132 100.1 132 94 L 132 77.1 C 132 72.8 129.5 68.9 125.5 67.2 L 116.5 63.4 C 113.7 62.2 112 59.5 112 56.5 L 112 52"
+        stroke="var(--brand-ink)"
+        strokeWidth="4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M 91 77 C 96 67, 97 56, 96 44 C 95 32, 104 22, 116 24 C 126 25.5, 130 35, 141 34"
+        stroke="var(--brand-ink)"
+        strokeWidth="3.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="149" cy="31.5" r="2.8" fill="var(--brand-teal)" />
+    </svg>
+  );
+}
+
+function InkthreadWordmark() {
+  return (
+    <svg
+      className="brand-wordmark"
+      viewBox="56 20 436 89"
+      fill="none"
+      role="img"
+      aria-label="Inkthread"
+    >
+      <path
+        d="M 67 74 C 77 69, 86 70, 96 73.5 C 106 77, 115 76.5, 125 73 L 125 93 C 125 95.8 122.8 98 120 98 L 72 98 C 69.2 98 67 95.8 67 93 Z"
+        fill="var(--brand-fill)"
+      />
+      <rect
+        x="75"
+        y="42"
+        width="42"
+        height="10"
+        rx="4"
+        stroke="var(--brand-ink)"
+        strokeWidth="4"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M 80 52 L 80 56.5 C 80 59.5 78.3 62.2 75.5 63.4 L 66.5 67.2 C 62.5 68.9 60 72.8 60 77.1 L 60 94 C 60 100.1 64.9 105 71 105 L 121 105 C 127.1 105 132 100.1 132 94 L 132 77.1 C 132 72.8 129.5 68.9 125.5 67.2 L 116.5 63.4 C 113.7 62.2 112 59.5 112 56.5 L 112 52"
+        stroke="var(--brand-ink)"
+        strokeWidth="4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M 91 77 C 96 67, 97 56, 96 44 C 95 32, 104 22, 116 24 C 126 25.5, 130 35, 141 34"
+        stroke="var(--brand-ink)"
+        strokeWidth="3.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="149" cy="31.5" r="2.8" fill="var(--brand-teal)" />
+      <text
+        x="166"
+        y="100"
+        fontFamily="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+        fontSize="74"
+        letterSpacing="-1.6"
+      >
+        <tspan fontWeight="700" fill="var(--brand-ink)">
+          Ink
+        </tspan>
+        <tspan fontWeight="600" fill="var(--brand-teal)" dx="2">
+          thread
+        </tspan>
+      </text>
+    </svg>
+  );
+}
+
 function readLocation() {
   return new URLSearchParams(location.search).get("file") || undefined;
 }
@@ -705,10 +802,7 @@ function App() {
     <>
       <header className="app-header">
         <div className="brand">
-          <span className="brand-icon">
-            <BookOpen size={18} strokeWidth={2.2} />
-          </span>
-          <span>Inkthread</span>
+          <InkthreadWordmark />
         </div>
         {review && (
           <nav className="breadcrumbs" aria-label="Current document">
@@ -832,7 +926,11 @@ function App() {
       {!review && (
         <main className="start-screen">
           <span className="start-icon">
-            {route ? <GitPullRequest size={29} /> : <BookOpen size={29} />}
+            {route ? (
+              <GitPullRequest size={29} />
+            ) : (
+              <InkthreadMark className="start-mark" />
+            )}
           </span>
           <h1>
             {login

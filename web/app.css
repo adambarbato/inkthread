@@ -9,6 +9,9 @@
   --bg: #fff;
   --bg-elevated: #fff;
   --feedback-bg: #fcfcfe;
+  --brand-ink: #0f172a;
+  --brand-teal: #0d9488;
+  --brand-fill: #0d9488;
   --ink: #1e2635;
   --heading: #192133;
   --body: #364254;
@@ -56,6 +59,9 @@
   --bg: #0f131a;
   --bg-elevated: #181e29;
   --feedback-bg: #131822;
+  --brand-ink: #f8fafc;
+  --brand-teal: #2dd4bf;
+  --brand-fill: #14b8a6;
   --ink: #e6ebf5;
   --heading: #f2f5fb;
   --body: #c9d2e2;
@@ -152,20 +158,19 @@ a {
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-weight: 760;
-  white-space: nowrap;
-  letter-spacing: -0.025em;
-}
-.brand-icon {
-  display: grid;
-  place-items: center;
   flex: none;
-  width: 33px;
-  height: 33px;
-  border-radius: 9px;
-  background: var(--primary-bg);
-  color: #fff;
+  white-space: nowrap;
+}
+.brand-wordmark {
+  display: block;
+  height: 30px;
+  width: auto;
+  transform: translateY(-2px);
+}
+.start-mark {
+  display: block;
+  width: 40px;
+  height: 36px;
 }
 .breadcrumbs {
   display: flex;
@@ -1054,8 +1059,8 @@ a {
   .header-actions {
     gap: 3px;
   }
-  .brand {
-    font-size: 14px;
+  .brand-wordmark {
+    height: 24px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
