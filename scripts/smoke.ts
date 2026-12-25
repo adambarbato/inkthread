@@ -1,3 +1,4 @@
+import { checkDiscussion } from "./discussion-smoke";
 import { checkHosted } from "./hosted-smoke";
 import { chromium } from "playwright";
 import { mkdtempSync, rmSync, readFileSync } from "node:fs";
@@ -112,6 +113,7 @@ try {
     assert(launch.startsWith("http://127.0.0.1:"));
     const browser = await chromium.launch();
     try {
+      await checkDiscussion(browser, new URL(launch).origin);
       const page = await browser.newPage({
         viewport: { width: 1440, height: 960 },
       });
