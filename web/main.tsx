@@ -1021,6 +1021,29 @@ function App() {
                       {visual ? "Markdown source" : "Visual editor"}
                     </button>
                     <span>{dirty ? "Unsaved changes" : "Saved"}</span>
+                    {dirty && (
+                      <button
+                        className="button"
+                        disabled={!!mutation}
+                        onClick={() => {
+                          if (
+                            !confirm(
+                              "Discard unsaved edits and return to the version on disk?",
+                            )
+                          )
+                            return;
+                          setBuffer({
+                            path: review.path,
+                            source: review.source,
+                            original: review.source,
+                            revision: review.revision,
+                          });
+                          setEditing(false);
+                        }}
+                      >
+                        Discard edits
+                      </button>
+                    )}
                     <button
                       className="button primary"
                       disabled={!dirty || conflict || Boolean(mutation)}

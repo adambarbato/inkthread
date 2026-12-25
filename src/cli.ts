@@ -22,7 +22,7 @@ export async function run(args: string[]) {
   }
   if (args.includes("--help") || args.length === 0) {
     console.log(
-      "Usage: proposal-review [open] FILE.md [--wait] [--json] [--no-open]\n       proposal-review --demo [--no-open]\n       proposal-review serve  (see enterprise.md for configuration)",
+      "Usage: proposal-review [open] FILE.md [--wait] [--json] [--no-open]\n       proposal-review --demo [--no-open]\n       proposal-review serve  (see docs/github-server.md for configuration)",
     );
     return;
   }

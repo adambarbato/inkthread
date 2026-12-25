@@ -950,7 +950,8 @@ function ElementPicker({
     <select
       className="reader-control"
       aria-label="Comment on diagram element"
-      value={labels.includes(selected || "") ? selected : ""}
+      value=""
+      title={selected || "Choose a diagram label"}
       onChange={(e) => {
         const quote = e.target.value;
         if (!quote) return;
@@ -960,7 +961,9 @@ function ElementPicker({
       }}
     >
       <option value="" disabled>
-        Comment on element…
+        {selected && labels.includes(selected)
+          ? "Element: " + selected
+          : "Comment on element…"}
       </option>
       {labels.map((label, i) => (
         <option key={i} value={label}>
